@@ -45,7 +45,7 @@ different trigger than a vendor's OpenAPI diff.
 | # | Milestone | Done when | State |
 |---|---|---|---|
 | M4.1 | Stale-knowledge scanner (T18) | A maintained per-ecosystem ruleset (Swift/SwiftUI deprecations, FastAPI/Pydantic v2, Vue 3 Composition API) flags code written against a deprecated-but-still-compiling idiom, before any vendor breaking change forces the issue; reuses the locator contract (T2/T6/T11) but needs a new Swift locator and a static ruleset instead of a two-version diff | **Shipped 2026-12-02** (`src/sdkfit/stale/`, `sdkfit stale`, 13 bundled rules, Swift lexical scanner, 34 tests; flag only, no patch) |
-| M4.2 | Branch surface-diff reviewer (T19) | Summarizes what an agent-authored branch actually changed at the API-surface/schema/config level (not a line diff), for any repo, not only a vendor-triggered change; reuses T1's diff rendering and T2/T6/T11/T12's locator + receiver-tracking engine against two commits of the *same* repo instead of two vendor spec versions | Proposed, not started |
+| M4.2 | Branch surface-diff reviewer (T19) | Summarizes what an agent-authored branch actually changed at the API-surface/schema/config level (not a line diff), for any repo, not only a vendor-triggered change; reuses T1's diff rendering and T2/T6/T11/T12's locator + receiver-tracking engine against two commits of the *same* repo instead of two vendor spec versions | **Shipped 2026-12-02** (`src/sdkfit/surface/`, `sdkfit review`; five-language surface, T1 spec diff, config diff, call-site reuse; 26 tests, review only) |
 
 Neither replaces T1-T17 (vendor-change detection → patch → proof → PR); both reuse that engine's
 locator/diff core for a second trigger: proactive linting (M4.1) and same-repo branch review

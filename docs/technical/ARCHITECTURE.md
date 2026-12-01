@@ -5,12 +5,12 @@ Design intent. **T1 (detect), T2 (locate, Python), T3 (propose), T4 (prove), T5 
 tool-call locator), T8c (`sdkfit probe`), T9 (benchmark corpus), T10a (GitHub App remote), T10b
 (provider migration bundle), T10c (local provider fan-out), T10d (installed provider fan-out), T10e
 (hosted provider service), T11a (locate, Rust), T11b (locate, Go), T11c (locate, C#), T18
-(stale-knowledge scanner) and the
+(stale-knowledge scanner), T19 (branch surface-diff reviewer) and the
 `sdkfit check` / `sdkfit fix` / `sdkfit provider migrate` / `sdkfit provider serve` / `sdkfit probe` /
-`sdkfit stale` / `sdkfit corpus` CLI are implemented** under `src/sdkfit/detect/`,
+`sdkfit stale` / `sdkfit review` / `sdkfit corpus` CLI are implemented** under `src/sdkfit/detect/`,
 `src/sdkfit/locate/`, `src/sdkfit/propose/`, `src/sdkfit/prove/`, `src/sdkfit/pr/`,
 `src/sdkfit/provider/`, `src/sdkfit/service/`, `src/sdkfit/probe/`, `src/sdkfit/stale/`,
-`src/sdkfit/corpus/` and `src/sdkfit/cli/`. The later stages are not.
+`src/sdkfit/surface/`, `src/sdkfit/corpus/` and `src/sdkfit/cli/`. The later stages are not.
 
 ## Pipeline
 
@@ -47,8 +47,9 @@ src/sdkfit/
   service/    T10e: SQLite queue, runner, worker, API       <- built (HTTP + SQLite)
   probe/      T8c: MCP stdio probe, agent plan, report  <- built (tools only)
   stale/      T18: YAML ruleset, Python/TS locator reuse, Swift lexical scan <- built (flag only)
+  surface/    T19: per-language surface diff, T1 spec diff, config diff <- built (review only)
   corpus/     T9: benchmark records                         <- built (JSONL + report)
-  cli/        sdkfit check | fix | provider migrate | provider serve | probe | stale | corpus <- built
+  cli/        sdkfit check | fix | provider migrate | provider serve | probe | stale | review | corpus <- built
 tests/        offline; fixture repos and specs; no network, no model calls
 ```
 
@@ -82,6 +83,11 @@ tests/        offline; fixture repos and specs; no network, no model calls
   Only rooted hits become findings; an import that is absent leaves candidates ambiguous. The report
   has file/line/column and a replacement hint, and there is no propose/prove/PR path: a deprecated
   idiom is flagged, never patched.
+- **A branch is a surface diff, not a line diff.** `src/sdkfit/surface/` reads two commits of the
+  same repository with `git show` (no checkout, no write), extracts the public surface per language
+  (Python/TS/Go/Rust/C#), diffs OpenAPI documents with the shipped T1 `parse`+`diff`, flattens
+  `pyproject.toml`/`package.json`/`sdkfit.toml` to dotted keys, and runs the shipped locators for the
+  call sites of a removed or changed symbol. It reports; it never proposes, proves or opens a PR.
 - **Proof is a ladder, chosen by the user.** `--require
   TESTS_PASSED|CHARACTERIZED|REPLAYED|TYPES_BUILD_ONLY|UNVERIFIED`. The runner configures up to four
   stage commands (`build`, `characterize`, `replay`, `tests`), runs every baseline, applies the patch

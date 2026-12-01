@@ -9,6 +9,12 @@ promise: flags, config keys and provider contracts may still change.
 
 ### Added
 
+- **Branch surface-diff reviewer (T19):** `sdkfit review <repo> --base REV [--head REV]` reports what
+  a branch changed at the API-surface level instead of a line diff: exported Python/TS/Go/Rust/C#
+  symbols (added, removed, signature-changed), OpenAPI changes through the shipped T1 diff, and
+  dependency/config changes in `pyproject.toml`/`package.json`/`sdkfit.toml`. Removed or changed
+  symbols also list the in-repo call sites still using them, through the shipped locators and
+  receiver tracking. It never patches, proves or opens a PR.
 - **Stale-knowledge scanner (T18):** `sdkfit stale <repo>` flags deprecated-but-still-compiling
   idioms from a checked-in per-ecosystem YAML ruleset (SwiftUI, FastAPI/Pydantic v2, Vue 3) at
   file/line/column with a replacement hint, reusing the shipped locators plus a new offline Swift

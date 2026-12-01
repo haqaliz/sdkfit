@@ -1,22 +1,20 @@
-# Card: stale knowledge scanner (T18 / M4.1)
+# Card: branch surface-diff reviewer (T19 / M4.2)
 
-Source: `docs/ROADMAP.md` M4.1, `docs/technical/CAPABILITY_ROADMAP.md` T18.
+Source: `docs/ROADMAP.md` M4.2, `docs/technical/CAPABILITY_ROADMAP.md` T19.
 No GitHub issue reachable at start (offline); this brief is the source.
 
 ## Brief
 
-A maintained per-ecosystem ruleset (Swift/SwiftUI deprecations, FastAPI/Pydantic v2,
-Vue 3 Composition API) flags code written against a deprecated-but-still-compiling
-idiom, before any vendor breaking change forces the issue.
+Summarizes what an agent-authored branch actually changed at the API-surface/schema/config
+level (not a line diff), for any repo, not only a vendor-triggered change.
 
-Reuses the locator contract (T2/T6/T11) but needs:
+Reuses T1's diff rendering and T2/T6/T11/T12's locator + receiver-tracking engine
+against two commits of the *same* repo instead of two vendor spec versions.
 
-- a new Swift locator, and
-- a static ruleset instead of a two-version diff.
-
-Guardrail: proactive, not reactive; never auto-patches, only flags.
+Guardrail: review surface only; no patch, no PR.
 
 ## Acceptance (from the milestone)
 
-A repo containing one of the listed deprecated idioms is reported at file/line with a
-replacement hint, with no vendor spec involved, offline.
+`git checkout` a branch, run one command against its base, and read what changed at the
+surface level: exported symbols, OpenAPI schema, dependencies/config, and the in-repo call
+sites still using a removed or changed shape.

@@ -43,9 +43,9 @@ call-site location), T11b (Go call-site location), T11c (C# call-site location),
 receiver tracking), T12b (C#/Python/TS receiver tracking), T12c (annotated return-type inference),
 T12d (typed-parameter inference), T12e (cross-file signatures and closures), T13a (deployable
 service), T13b (service resilience), T14 (CI and release pipeline), T15 (hardened cloud deployment),
-T16 (launch readiness), T17 (rename to SDK Fit), T18 (stale-knowledge scanner) and the `sdkfit
-check` / `sdkfit fix` / `sdkfit provider migrate` / `sdkfit provider serve` / `sdkfit probe` /
-`sdkfit stale` / `sdkfit corpus` CLI
+T16 (launch readiness), T17 (rename to SDK Fit), T18 (stale-knowledge scanner), T19 (branch
+surface-diff reviewer) and the `sdkfit check` / `sdkfit fix` / `sdkfit provider migrate` /
+`sdkfit provider serve` / `sdkfit probe` / `sdkfit stale` / `sdkfit review` / `sdkfit corpus` CLI
 are shipped.**
 `src/sdkfit/detect/` diffs two OpenAPI 3.x documents — and two MCP `tools/list` documents — into typed
 `Change` records; `src/sdkfit/locate/` turns one of those records into call sites with file, line and
@@ -65,8 +65,11 @@ connects to an MCP server over stdio, runs tasks through a user-supplied agent a
 worked; `src/sdkfit/corpus/` records `(change, patch, proof, outcome)` runs and reports by
 level/outcome; `src/sdkfit/stale/` scans a repository against a checked-in per-ecosystem ruleset and
 flags deprecated-but-still-compiling idioms (SwiftUI, FastAPI/Pydantic v2, Vue 3), without a vendor
-diff and without patching. The analysis and proof run fully offline; only the final push and PR call
-touch a remote. Read `CLAUDE.md` before writing any code here.
+diff and without patching; `src/sdkfit/surface/` reviews two commits of the same repository as an
+API-surface diff (exported symbols, OpenAPI schema, dependencies/config) and reuses the shipped
+locators to show the in-repo call sites still using a removed or changed shape. The analysis and
+proof run fully offline; only the final push and PR call touch a remote. Read `CLAUDE.md` before
+writing any code here.
 
 ## CLI
 
@@ -99,6 +102,8 @@ uv run sdkfit probe \
     --server-cmd "python server.py" --tasks tasks.json --agent "python agent.py"
 uv run sdkfit stale path/to/repo
 uv run sdkfit stale path/to/repo --rules ./team-rules/ --json
+uv run sdkfit review path/to/repo --base origin/main
+uv run sdkfit review path/to/repo --base v1.2.0 --head HEAD --json
 uv run sdkfit corpus report --corpus docs/benchmark/corpus.jsonl
 ```
 
@@ -106,7 +111,8 @@ uv run sdkfit corpus report --corpus docs/benchmark/corpus.jsonl
 and `--open-pr` opens a PR whose title states the level. `--require` chooses the level a run must
 reach; `--build`/`--characterize`/`--replay` add the weaker stages; `--source mcp` selects the MCP
 loader/differ/locator. `stale` exits 0 when no deprecated idiom is found, 1 when one is, and 2 on a
-bad ruleset; it never patches. `provider migrate` runs the same pipeline from a portable JSON bundle and
+bad ruleset; it never patches. `review` exits 0 when the branch has no surface change, 1 when it
+does, and 2 on a git/config error; it never patches. `provider migrate` runs the same pipeline from a portable JSON bundle and
 prints a provider report; `--repos FILE` runs it once per listed checkout, `--installed`
 discovers and runs it over the app installation's non-archived repositories, and `provider serve`
 queues that installed run over HTTP. `probe` starts a local MCP

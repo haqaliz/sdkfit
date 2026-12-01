@@ -17,6 +17,7 @@ from sdkfit.prove import (
 )
 from sdkfit.pr import PrResult, PrStatus
 from sdkfit.stale import StaleReport
+from sdkfit.surface import ReviewReport
 
 # Spec AC1: these reasons mean the analysis could not run, not that it found nothing.
 _UNCLEAN_REASONS = frozenset(
@@ -35,6 +36,18 @@ STALE_HINT_LINE = "  fix: {replacement}"
 STALE_SUMMARY_LINE = (
     "stale: {rules} rules checked, {findings} findings, "
     "{sites} certain sites, {ambiguous} ambiguous"
+)
+REVIEW_SYMBOL_LINE = "{kind}  {language}  {path}  {symbol}"
+REVIEW_BEFORE_LINE = "  before: {value}"
+REVIEW_AFTER_LINE = "  after: {value}"
+REVIEW_SITE_LINE = "  call site: {path}:{line}:{column}"
+REVIEW_AMBIGUOUS_LINE = "  ambiguous {reason}: {symbol} at {candidates}"
+REVIEW_SPEC_LINE = "spec  {path}"
+REVIEW_CONFIG_LINE = "config  {path}  {key}"
+REVIEW_SUMMARY_LINE = (
+    "review: {files} files changed, {symbols} symbol changes, "
+    "{spec_changes} spec changes, {config_changes} config changes, "
+    "{call_sites} call sites"
 )
 
 
@@ -371,6 +384,68 @@ def render_stale_text(report: StaleReport) -> str:
 
 def render_stale_json(report: StaleReport) -> str:
     """One byte-stable stale envelope, one trailing newline."""
+    return report.to_json() + "\n"
+
+
+def _review_symbol_block(item) -> str:
+    lines = [
+        REVIEW_SYMBOL_LINE.format(
+            kind=item.kind.value,
+            language=item.language,
+            path=item.path,
+            symbol=item.symbol,
+        )
+    ]
+    if item.before is not None:
+        lines.append(REVIEW_BEFORE_LINE.format(value=item.before))
+    if item.after is not None:
+        lines.append(REVIEW_AFTER_LINE.format(value=item.after))
+    lines.extend(
+        REVIEW_SITE_LINE.format(path=site.path, line=site.line, column=site.column)
+        for site in item.call_sites
+    )
+    lines.extend(
+        REVIEW_AMBIGUOUS_LINE.format(
+            reason=group.reason.value,
+            symbol=group.symbol,
+            candidates=", ".join(_place(site) for site in group.candidates),
+        )
+        for group in item.ambiguous
+    )
+    return "\n".join(lines)
+
+
+def _review_spec_block(spec) -> str:
+    lines = [REVIEW_SPEC_LINE.format(path=spec.path)]
+    lines.extend("  " + _change_line(change) for change in spec.changes)
+    lines.extend(
+        f"  unanalyzed: {item.pointer}  {item.reason.value}"
+        for item in spec.unanalyzed
+    )
+    return "\n".join(lines)
+
+
+def _review_config_block(change) -> str:
+    lines = [REVIEW_CONFIG_LINE.format(path=change.path, key=change.key)]
+    if change.before is not None:
+        lines.append(REVIEW_BEFORE_LINE.format(value=_scalar(change.before)))
+    if change.after is not None:
+        lines.append(REVIEW_AFTER_LINE.format(value=_scalar(change.after)))
+    return "\n".join(lines)
+
+
+def render_review_text(report: ReviewReport) -> str:
+    """One section per symbol, spec and config change, then the counts."""
+    blocks = [_review_symbol_block(item) for item in report.symbols]
+    blocks.extend(_review_spec_block(spec) for spec in report.specs)
+    blocks.extend(_review_config_block(change) for change in report.config)
+    blocks.extend(f"unanalyzed: {item}" for item in report.unanalyzed)
+    summary = REVIEW_SUMMARY_LINE.format(**report.summary())
+    return "\n\n".join([*blocks, summary]) + "\n"
+
+
+def render_review_json(report: ReviewReport) -> str:
+    """One byte-stable review envelope, one trailing newline."""
     return report.to_json() + "\n"
 
 

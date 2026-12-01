@@ -22,7 +22,7 @@ Engine capabilities in build order. Each lands test-first.
 | **T16** | **Launch readiness.** PyPI trusted publishing, GHCR image, offline demo and launch kit. | T15 | Operator-owned PyPI/registry | **Ready 2026-11-16** — OIDC publish, `ghcr.io` image job, demo/transcript, launch kit |
 | **T17** | **Rename to SDK Fit.** Resolve the launch-name collision end to end. | T16 | Repo/registry rename | **Shipped 2026-11-16** — `sdkfit` distribution/CLI/import, `SDKFIT_*`, repo/image/docs renamed, invariant test |
 | **T18** | **Stale-knowledge scanner.** A maintained per-ecosystem ruleset (Swift/SwiftUI deprecations, FastAPI/Pydantic v2, Vue 3 Composition API) flags code written against a deprecated-but-still-compiling idiom, proactively, before a vendor forces the issue with a breaking change. | T2/T6/T11 locator pattern; needs a new Swift locator | Proactive, not reactive; never auto-patches, only flags | **Shipped 2026-12-02** — `src/sdkfit/stale/`, `sdkfit stale`; 13 bundled rules, Swift lexical scanner |
-| **T19** | **Branch surface-diff reviewer.** Summarizes what an agent-authored branch changed at the API-surface/schema/config level, between two commits of the *same* repo, instead of a line diff or a vendor-version diff. | T1 diff rendering; T2/T6/T11/T12 locator + receiver tracking | Review surface only; no patch, no PR | **Proposed 2026-11-28, not started** |
+| **T19** | **Branch surface-diff reviewer.** Summarizes what an agent-authored branch changed at the API-surface/schema/config level, between two commits of the *same* repo, instead of a line diff or a vendor-version diff. | T1 diff rendering; T2/T6/T11/T12 locator + receiver tracking | Review surface only; no patch, no PR | **Shipped 2026-12-02** — `src/sdkfit/surface/`, `sdkfit review`; five-language surface, T1 spec diff, config diff, call-site reuse |
 
 ### T1 as shipped (2026-10-26)
 
@@ -499,6 +499,26 @@ in a file importing the module is a documented false positive; `.onChange` is on
 match rooted calls/imports only (a bare `@root_validator` without parentheses is not a call site); Vue
 SFC `<template>` bodies are not parsed, only JS/TS modules; `new Vue` must have `new` on the same line;
 the ruleset is only as current as its last edit.
+
+### T19 as built (2026-12-02)
+
+`src/sdkfit/surface/`: `extract_surface` for Python (`ast`), TypeScript/JavaScript, Go, Rust and C#
+(the same tree-sitter grammars the locators ship), `git diff --name-status --no-renames` plus
+`git show` blobs (no checkout, no write), OpenAPI documents diffed with T1's `parse`+`diff`, and
+`pyproject.toml`/`package.json`/`sdkfit.toml` flattened to dotted keys. A removed or
+signature-changed public symbol is mapped to a synthetic component endpoint query and run through
+the shipped `locate`/`locate_ts`/`locate_go`/`locate_rust`/`locate_csharp` with the repo's own
+package/crate/module/namespace name; certain call sites and ambiguity groups are reported, with
+receiver tracking unchanged. `sdkfit review <repo> --base REV [--head REV] [--json]` exits 0 (no
+surface change), 1 (a change) or 2 (usage/git/config); 26 tests, offline except local git. No
+patch, proof or PR.
+
+Known limits: the surface is the exported/top-level declarations plus public members, not every
+nested or anonymous shape; re-export chains and added/removed rename pairing are not followed; call
+sites are found only where the repo imports its own package by name (a relative-only import is not
+claimed); the locator scans the working-tree checkout, so a `--head` other than that checkout can
+miss sites; C# needs a namespace (`.csproj` `RootNamespace` or the file's `namespace`); OpenAPI 3.x
+only; a syntax error on one side can read as all symbols removed.
 
 ### T19 as proposed (2026-11-28)
 
