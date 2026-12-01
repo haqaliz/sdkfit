@@ -21,6 +21,8 @@ Engine capabilities in build order. Each lands test-first.
 | **T15** | **Hardened cloud deployment.** Shared Postgres queue and Kubernetes manifests. | T13 | Operator-owned cluster/secrets | **Shipped 2026-11-16** — `PostgresRunStore`, `--database-url`, Deployment/Ingress/HPA, cloud guide |
 | **T16** | **Launch readiness.** PyPI trusted publishing, GHCR image, offline demo and launch kit. | T15 | Operator-owned PyPI/registry | **Ready 2026-11-16** — OIDC publish, `ghcr.io` image job, demo/transcript, launch kit |
 | **T17** | **Rename to SDK Fit.** Resolve the launch-name collision end to end. | T16 | Repo/registry rename | **Shipped 2026-11-16** — `sdkfit` distribution/CLI/import, `SDKFIT_*`, repo/image/docs renamed, invariant test |
+| **T18** | **Stale-knowledge scanner.** A maintained per-ecosystem ruleset (Swift/SwiftUI deprecations, FastAPI/Pydantic v2, Vue 3 Composition API) flags code written against a deprecated-but-still-compiling idiom, proactively, before a vendor forces the issue with a breaking change. | T2/T6/T11 locator pattern; needs a new Swift locator | Proactive, not reactive; never auto-patches, only flags | **Shipped 2026-12-02** — `src/sdkfit/stale/`, `sdkfit stale`; 13 bundled rules, Swift lexical scanner |
+| **T19** | **Branch surface-diff reviewer.** Summarizes what an agent-authored branch changed at the API-surface/schema/config level, between two commits of the *same* repo, instead of a line diff or a vendor-version diff. | T1 diff rendering; T2/T6/T11/T12 locator + receiver tracking | Review surface only; no patch, no PR | **Proposed 2026-11-28, not started** |
 
 ### T1 as shipped (2026-10-26)
 
@@ -478,6 +480,27 @@ PyPI/npm/GitHub/`sdkfit.dev` free and `sdkfit.com` registered but unused. 2,776 
 
 Known limits: the previous command and environment prefix are not aliased (pre-1.0, no public
 PyPI install existed); older release assets keep the old name; the `.com` is not owned.
+
+### T18 as built (2026-12-02)
+
+`src/sdkfit/stale/`: a validated YAML rule contract (`id`, `ecosystem`, `module`, `symbol`,
+`chain`, `shape`, `labels`, `title`, `replacement`, `since`, `severity`, `docs`), a bundled
+13-rule ruleset under `rulesets/` (SwiftUI `NavigationView`/`foregroundColor`/`onChange(of:perform:)`,
+FastAPI `on_event`, Pydantic v2 `validator`/`root_validator`/`BaseSettings`, Vue 2 global API), and a
+tree-free Swift lexical scanner rooted by `import Module`. Python findings reuse `locate.scan`;
+TS/JS and Vue findings reuse `locate.ts_scan`; only rooted evidence is a finding, unrooted matches
+stay ambiguous. `sdkfit stale <repo> [--rules PATH] [--json]` prints text or a byte-stable JSON
+envelope and exits 0 (clean), 1 (findings) or 2 (bad ruleset); custom rules append to the bundled set
+and a duplicate id is refused. 34 tests, offline. No propose/prove/PR path.
+
+Known limits: the Swift scanner is lexical (no type inference; a local type sharing a deprecated name
+in a file importing the module is a documented false positive; `.onChange` is only flagged when
+`perform:` is written explicitly; macro expansion and string interpolation are not seen). Python rules
+match rooted calls/imports only (a bare `@root_validator` without parentheses is not a call site); Vue
+SFC `<template>` bodies are not parsed, only JS/TS modules; `new Vue` must have `new` on the same line;
+the ruleset is only as current as its last edit.
+
+### T19 as proposed (2026-11-28)
 
 
 

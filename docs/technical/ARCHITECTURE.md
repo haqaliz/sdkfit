@@ -4,12 +4,13 @@ Design intent. **T1 (detect), T2 (locate, Python), T3 (propose), T4 (prove), T5 
 (locate, TypeScript/JavaScript), T7 (proof ladder), T8a (MCP tool-schema diffs), T8b (Python MCP
 tool-call locator), T8c (`sdkfit probe`), T9 (benchmark corpus), T10a (GitHub App remote), T10b
 (provider migration bundle), T10c (local provider fan-out), T10d (installed provider fan-out), T10e
-(hosted provider service), T11a (locate, Rust), T11b (locate, Go), T11c (locate, C#) and the
+(hosted provider service), T11a (locate, Rust), T11b (locate, Go), T11c (locate, C#), T18
+(stale-knowledge scanner) and the
 `sdkfit check` / `sdkfit fix` / `sdkfit provider migrate` / `sdkfit provider serve` / `sdkfit probe` /
-`sdkfit corpus` CLI are implemented** under `src/sdkfit/detect/`, `src/sdkfit/locate/`,
-`src/sdkfit/propose/`, `src/sdkfit/prove/`, `src/sdkfit/pr/`, `src/sdkfit/provider/`,
-`src/sdkfit/service/`, `src/sdkfit/probe/`, `src/sdkfit/corpus/` and `src/sdkfit/cli/`. The later
-stages are not.
+`sdkfit stale` / `sdkfit corpus` CLI are implemented** under `src/sdkfit/detect/`,
+`src/sdkfit/locate/`, `src/sdkfit/propose/`, `src/sdkfit/prove/`, `src/sdkfit/pr/`,
+`src/sdkfit/provider/`, `src/sdkfit/service/`, `src/sdkfit/probe/`, `src/sdkfit/stale/`,
+`src/sdkfit/corpus/` and `src/sdkfit/cli/`. The later stages are not.
 
 ## Pipeline
 
@@ -45,8 +46,9 @@ src/sdkfit/
   provider/   T10b/T10c: bundle and repos-file loaders    <- built (JSON + text)
   service/    T10e: SQLite queue, runner, worker, API       <- built (HTTP + SQLite)
   probe/      T8c: MCP stdio probe, agent plan, report  <- built (tools only)
+  stale/      T18: YAML ruleset, Python/TS locator reuse, Swift lexical scan <- built (flag only)
   corpus/     T9: benchmark records                         <- built (JSONL + report)
-  cli/        sdkfit check | fix | provider migrate | provider serve | probe | corpus <- built
+  cli/        sdkfit check | fix | provider migrate | provider serve | probe | stale | corpus <- built
 tests/        offline; fixture repos and specs; no network, no model calls
 ```
 
@@ -74,6 +76,12 @@ tests/        offline; fixture repos and specs; no network, no model calls
   package/module/namespace and lets closures inherit the enclosing bindings. A method chain on an
   untracked receiver, macros, re-exported crates, Go dot imports, C# `using static`/`dynamic`,
   reflection and multi-hop data flow are not followed and produce no site, never a guess.
+- **Stale knowledge is a second trigger, not a second engine.** `src/sdkfit/stale/` loads a
+  checked-in YAML ruleset (`SwiftUI` deprecations, FastAPI/Pydantic v2, Vue 3 global APIs), derives no
+  vendor diff, and reuses the shipped `scan`/`scan_ts` evidence plus a small lexical Swift scanner.
+  Only rooted hits become findings; an import that is absent leaves candidates ambiguous. The report
+  has file/line/column and a replacement hint, and there is no propose/prove/PR path: a deprecated
+  idiom is flagged, never patched.
 - **Proof is a ladder, chosen by the user.** `--require
   TESTS_PASSED|CHARACTERIZED|REPLAYED|TYPES_BUILD_ONLY|UNVERIFIED`. The runner configures up to four
   stage commands (`build`, `characterize`, `replay`, `tests`), runs every baseline, applies the patch

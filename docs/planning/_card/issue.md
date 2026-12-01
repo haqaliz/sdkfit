@@ -1,23 +1,22 @@
-# Card: release/v0.5.0
+# Card: stale knowledge scanner (T18 / M4.1)
 
-- **Source:** FALLBACK — no GitHub issue (`gh issue list` is empty).
-- **Owner:** aliz
-- **Type:** release
-- **Capability:** **Launch release** — v0.5.0 under the SDK Fit name
-- **Milestone:** after T17
-- **Branch:** `release/v0.5.0/aliz`
-- **Worktree:** `.claude/worktrees/release-v0.5.0`
+Source: `docs/ROADMAP.md` M4.1, `docs/technical/CAPABILITY_ROADMAP.md` T18.
+No GitHub issue reachable at start (offline); this brief is the source.
 
 ## Brief
 
-The first release under **SDK Fit** (`sdkfit`). It moves the T16 launch-readiness work and the T17
-rename from `Unreleased` into `0.5.0`, bumps the package, and publishes the annotated `v0.5.0` tag.
-The tag workflow creates the GitHub release with the wheel/sdist, publishes the
-`ghcr.io/haqaliz/sdkfit` image, and publishes `sdkfit` to PyPI via OIDC trusted publishing
-(`PYPI_PUBLISH=true`, `pypi` environment).
+A maintained per-ecosystem ruleset (Swift/SwiftUI deprecations, FastAPI/Pydantic v2,
+Vue 3 Composition API) flags code written against a deprecated-but-still-compiling
+idiom, before any vendor breaking change forces the issue.
 
-No behavior change; no new features; the service stays self-hosted.
+Reuses the locator contract (T2/T6/T11) but needs:
 
-## Scope fence
+- a new Swift locator, and
+- a static ruleset instead of a two-version diff.
 
-Not this card: new features, a Product Hunt submission, generated visuals, a hosted demo.
+Guardrail: proactive, not reactive; never auto-patches, only flags.
+
+## Acceptance (from the milestone)
+
+A repo containing one of the listed deprecated idioms is reported at file/line with a
+replacement hint, with no vendor spec involved, offline.

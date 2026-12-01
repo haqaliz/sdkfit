@@ -1,0 +1,39 @@
+ecosystem: python
+rules:
+  - id: fastapi-on-event
+    module: fastapi
+    symbol: on_event
+    chain: FastAPI.on_event
+    shape: call
+    title: FastAPI.on_event is deprecated
+    replacement: Use the lifespan context manager (or a router lifespan).
+    since: FastAPI 0.93
+    severity: warning
+    docs: https://fastapi.tiangolo.com/advanced/events/
+  - id: pydantic-validator
+    module: pydantic
+    symbol: validator
+    shape: call
+    title: pydantic.validator is deprecated
+    replacement: Use pydantic.field_validator.
+    since: Pydantic 2.0
+    severity: warning
+    docs: https://docs.pydantic.dev/latest/concepts/validators/
+  - id: pydantic-root-validator
+    module: pydantic
+    symbol: root_validator
+    shape: call
+    title: pydantic.root_validator is deprecated
+    replacement: Use pydantic.model_validator.
+    since: Pydantic 2.0
+    severity: warning
+    docs: https://docs.pydantic.dev/latest/concepts/validators/
+  - id: pydantic-base-settings
+    module: pydantic
+    symbol: BaseSettings
+    shape: import
+    title: pydantic.BaseSettings moved to pydantic-settings
+    replacement: Install pydantic-settings and import BaseSettings from it.
+    since: Pydantic 2.0
+    severity: error
+    docs: https://docs.pydantic.dev/latest/concepts/pydantic_settings/

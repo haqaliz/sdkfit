@@ -9,6 +9,11 @@ promise: flags, config keys and provider contracts may still change.
 
 ### Added
 
+- **Stale-knowledge scanner (T18):** `sdkfit stale <repo>` flags deprecated-but-still-compiling
+  idioms from a checked-in per-ecosystem YAML ruleset (SwiftUI, FastAPI/Pydantic v2, Vue 3) at
+  file/line/column with a replacement hint, reusing the shipped locators plus a new offline Swift
+  lexical scanner. It never patches, proves or opens a PR; `--rules PATH` appends a team ruleset and
+  a bad or duplicate rule is a named error.
 - **Project site, brand and donations:** a GitHub Pages landing page (`site/`), the official SDK Fit
   logo across the README, site and launch assets, and an optional crypto donation link.
 
