@@ -21,6 +21,7 @@ Engine capabilities in build order. Each lands test-first.
 | **T15** | **Hardened cloud deployment.** Shared Postgres queue and Kubernetes manifests. | T13 | Operator-owned cluster/secrets | **Shipped 2026-11-16** — `PostgresRunStore`, `--database-url`, Deployment/Ingress/HPA, cloud guide |
 | **T16** | **Launch readiness.** PyPI trusted publishing, GHCR image, offline demo and launch kit. | T15 | Operator-owned PyPI/registry | **Ready 2026-11-16** — OIDC publish, `ghcr.io` image job, demo/transcript, launch kit |
 | **T17** | **Rename to SDK Fit.** Resolve the launch-name collision end to end. | T16 | Repo/registry rename | **Shipped 2026-11-16** — `sdkfit` distribution/CLI/import, `SDKFIT_*`, repo/image/docs renamed, invariant test |
+| **T20** | **Repo-wide receiver indexes.** Resolve annotated helper returns across package boundaries so a receiver built by a cross-package factory is rooted. | T12e | Explicit evidence only; a duplicate name stays unrooted | **Shipped 2026-12-03** — TS workspace packages, Go module subpackages, Python cross-package guard |
 
 ### T1 as shipped (2026-10-26)
 
@@ -364,8 +365,9 @@ per function (a local assignment rebinds/clears, a nested function has its own p
 shared policy is unchanged. 2,662 tests, offline.
 
 Known limits: per-function only; `self`/`this`, generics/overloads and repo-wide cross-package
-indexes are not followed; an unannotated parameter is not evidence. T12e resolves cross-file
-signatures in the same package and closure capture.
+indexes are not followed by the guarantee; an unannotated parameter is not evidence. T12e resolves
+cross-file signatures in the same package and closure capture; T20 widens receiver resolution to
+cross-package imports for Python, TypeScript/JavaScript and Go.
 
 ### T12e as built (2026-11-15)
 
@@ -377,9 +379,10 @@ duplicate name is ambiguous (no evidence); a function/arrow/closure inherits the
 receiver/parameter bindings (a Rust nested `fn` does not capture). The chain stays `Type.member...`
 and the shared policy is unchanged. 2,719 tests, offline.
 
-Known limits: same package only; repo-wide/cross-package indexes, `*`/wildcard and re-export chains,
-grouped/aliased Rust `use`, Python installed packages and TypeScript `node_modules` are not followed;
-a duplicate name stays unrooted; a helper imported from another package is not evidence.
+Known limits: same package only for the guarantee; `*`/wildcard and re-export chains,
+grouped/aliased Rust `use` and TypeScript `node_modules` are not followed;
+a duplicate name stays unrooted; a helper imported from another package is T20 evidence
+(Python, TypeScript/JavaScript and Go).
 
 ### T13a as built (2026-11-12)
 
@@ -478,6 +481,21 @@ PyPI/npm/GitHub/`sdkfit.dev` free and `sdkfit.com` registered but unused. 2,776 
 
 Known limits: the previous command and environment prefix are not aliased (pre-1.0, no public
 PyPI install existed); older release assets keep the old name; the `.com` is not owned.
+
+### T20 as built (2026-12-03)
+
+`src/sdkfit/locate/`: `ts_scan` discovers workspace packages from every `package.json` `name`,
+follows package-name imports for reachability, and resolves a named import through a repo-wide
+exported-helper index only when the name maps to one return chain; `go_scan` reads the `go.mod`
+module path, maps imports under it to package directories, follows them for reachability, and
+resolves `pkg.NewClient()` through the target package's annotated returns. Python cross-package
+absolute and relative imports already resolved under T12e and are now guarded by a fixture. A
+duplicate exported name with different chains stays unrooted. 4 tests; 2,783 total, offline.
+
+Known limits: TS resolves named imports only (default and `import * as` from a workspace package
+are not followed; no `tsconfig` paths or npm `exports` maps); Go is single-module (no `replace`
+graphs or multi-module workspaces); Rust cross-crate and C# cross-namespace indexes are the next
+slice; a helper name duplicated across packages is not evidence.
 
 
 

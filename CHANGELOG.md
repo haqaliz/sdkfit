@@ -9,6 +9,10 @@ promise: flags, config keys and provider contracts may still change.
 
 ### Added
 
+- **Repo-wide receiver indexes (T20):** cross-package annotated-helper resolution so a receiver
+  built by a factory imported from another package is still rooted. TypeScript/JavaScript workspace
+  packages (`package.json` names), Go module subpackages (`go.mod` path) and Python package imports
+  are covered; a helper name that resolves to more than one return chain is not evidence.
 - **Project site, brand and donations:** a GitHub Pages landing page (`site/`), the official SDK Fit
   logo across the README, site and launch assets, and an optional crypto donation link.
 

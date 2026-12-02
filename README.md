@@ -43,14 +43,16 @@ call-site location), T11b (Go call-site location), T11c (C# call-site location),
 receiver tracking), T12b (C#/Python/TS receiver tracking), T12c (annotated return-type inference),
 T12d (typed-parameter inference), T12e (cross-file signatures and closures), T13a (deployable
 service), T13b (service resilience), T14 (CI and release pipeline), T15 (hardened cloud deployment),
-T16 (launch readiness), T17 (rename to SDK Fit) and the `sdkfit check` /
+T16 (launch readiness), T17 (rename to SDK Fit), T20 (repo-wide receiver indexes) and the `sdkfit check` /
 `sdkfit fix` / `sdkfit provider migrate` / `sdkfit provider serve` / `sdkfit probe` / `sdkfit corpus` CLI
 are shipped.**
 `src/sdkfit/detect/` diffs two OpenAPI 3.x documents — and two MCP `tools/list` documents — into typed
 `Change` records; `src/sdkfit/locate/` turns one of those records into call sites with file, line and
 column, and keeps anything it cannot prove in a separate ambiguity list — Python via `ast`,
 TypeScript/JavaScript, Rust, Go and C# via tree-sitter, and MCP `call_tool` sites via `locate_mcp`; no
-Node, Rust, Go or .NET analysis runtime; `src/sdkfit/propose/` turns the certain sites into a candidate
+Node, Rust, Go or .NET analysis runtime; T20 resolves annotated helpers across TypeScript workspace
+packages, Go module subpackages and Python packages with the same no-guess policy;
+`src/sdkfit/propose/` turns the certain sites into a candidate
 diff and never applies it;
 `src/sdkfit/prove/` applies that diff to a copy and runs every configured proof stage before and
 after, recording the strongest level that actually passed (`TESTS_PASSED`, `CHARACTERIZED`,

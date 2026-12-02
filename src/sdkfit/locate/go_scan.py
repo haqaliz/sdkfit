@@ -240,6 +240,72 @@ def _package_returns(
     }
 
 
+def _module_path(root: Path) -> str | None:
+    """The module path in ``go.mod``, or ``None`` when the repo has none."""
+    path = root / "go.mod"
+    if not path.is_file():
+        return None
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError:
+        return None
+    for line in text.splitlines():
+        line = line.strip()
+        if line.startswith("module "):
+            return line[len("module ") :].strip() or None
+    return None
+
+
+def _local_imports(
+    tree: Tree, module_path: str | None
+) -> dict[str, str]:
+    """Package alias -> directory for imports under this module's own path."""
+    if module_path is None:
+        return {}
+    imports: dict[str, str] = {}
+    for node in _walk(tree.root_node):
+        if node.type != "import_spec":
+            continue
+        path = _import_path(node)
+        if path != module_path and not path.startswith(f"{module_path}/"):
+            continue
+        target = path[len(module_path) :].strip("/")
+        name_node = node.child_by_field_name("name")
+        if name_node is not None:
+            if name_node.type != "package_identifier":
+                continue
+            alias = _text(name_node)
+        else:
+            alias = _inferred_name(path)
+        if alias:
+            imports[alias] = target
+    return imports
+
+
+def _reachable_directories(
+    parsed: list[tuple[_Module, dict[str, tuple[str, ...]], bool]],
+    local: Mapping[str, Mapping[str, str]],
+) -> set[str]:
+    """Directories that import the SDK, or import a package that does."""
+    importers: dict[str, set[str]] = {}
+    seeds: set[str] = set()
+    for module, _, sdk_imported in parsed:
+        directory = module.rel.rpartition("/")[0]
+        if sdk_imported:
+            seeds.add(directory)
+        for target in local[module.rel].values():
+            importers.setdefault(target, set()).add(directory)
+    seen = set(seeds)
+    queue = list(seeds)
+    while queue:
+        directory = queue.pop()
+        for importer in importers.get(directory, ()):
+            if importer not in seen:
+                seen.add(importer)
+                queue.append(importer)
+    return seen
+
+
 class _Visitor:
     """Emit rooted calls, literal fields and field accesses."""
 
@@ -249,11 +315,13 @@ class _Visitor:
         roots: dict[str, tuple[str, ...]],
         receivers: Mapping[str, str],
         returns: dict[str, tuple[str, ...]],
+        imported: Mapping[str, Mapping[str, tuple[str, ...]]] | None = None,
     ) -> None:
         self._source = source
         self._roots = roots
         self._receivers = receivers
         self._returns = returns
+        self._imported = imported or {}
         self._bindings: dict[str, _Binding] = {}
         self.hits: list[Hit] = []
 
@@ -334,16 +402,17 @@ class _Visitor:
         if package is None or field is None or package.type != "identifier":
             return None
         name = _text(package)
-        if name not in self._roots:
+        if name in self._roots:
+            for key in (f"{name}.{_text(field)}", _text(field)):
+                mapped = self._receivers.get(key)
+                if mapped is None:
+                    continue
+                chain = tuple(part for part in mapped.split(".") if part)
+                if chain:
+                    return _Binding(chain)
             return None
-        for key in (f"{name}.{_text(field)}", _text(field)):
-            mapped = self._receivers.get(key)
-            if mapped is None:
-                continue
-            chain = tuple(part for part in mapped.split(".") if part)
-            if chain:
-                return _Binding(chain)
-        return None
+        chain = self._imported.get(name, {}).get(_text(field))
+        return _Binding(chain) if chain is not None else None
 
     def _parameters(self, node: Node) -> None:
         """Seed the body from the annotated parameters of a function."""
@@ -566,23 +635,37 @@ def scan_go(
     receivers: Mapping[str, str] | None = None,
 ) -> ScanResult:
     """Parse ``root`` read-only and report SDK-rooted Go evidence."""
+    root_path = Path(root)
     parsed = []
-    for module in _read(Path(root)):
+    for module in _read(root_path):
         roots, sdk_imported = _imports(module.tree, sdk_package, package_name)
         parsed.append((module, roots, sdk_imported))
     returns = _package_returns([(module, roots) for module, roots, _ in parsed])
+    module_path = _module_path(root_path)
+    local = {
+        module.rel: _local_imports(module.tree, module_path)
+        for module, _, _ in parsed
+    }
+    reachable = _reachable_directories(parsed, local)
     modules: list[str] = []
     hits: list[Hit] = []
     for module, roots, sdk_imported in parsed:
-        if not sdk_imported:
+        directory = module.rel.rpartition("/")[0]
+        if directory not in reachable:
             continue
+        imported = {
+            alias: returns.get(target, {})
+            for alias, target in local[module.rel].items()
+        }
         visitor = _Visitor(
             module.source,
             roots,
             receivers or {},
-            returns[module.rel.rpartition("/")[0]],
+            returns.get(directory, {}),
+            imported,
         )
         visitor.visit(module.tree.root_node)
-        modules.append(module.rel)
+        if sdk_imported:
+            modules.append(module.rel)
         hits.extend(visitor.hits)
     return ScanResult(modules=tuple(modules), hits=tuple(hits))
