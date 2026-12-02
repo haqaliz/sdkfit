@@ -23,6 +23,9 @@ Engine capabilities in build order. Each lands test-first.
 | **T17** | **Rename to SDK Fit.** Resolve the launch-name collision end to end. | T16 | Repo/registry rename | **Shipped 2026-11-16** — `sdkfit` distribution/CLI/import, `SDKFIT_*`, repo/image/docs renamed, invariant test |
 | **T20** | **Repo-wide receiver indexes.** Resolve annotated helper returns across package boundaries so a receiver built by a cross-package factory is rooted. | T12e | Explicit evidence only; a duplicate name stays unrooted | **Shipped 2026-12-03** — TS workspaces, Go subpackages, Python packages, Rust crates, C# namespaces |
 
+All capabilities in this table are shipped as of 2026-12-03. The known limits under each section
+are the backlog, not open milestones.
+
 ### T1 as shipped (2026-10-26)
 
 `src/sdkfit/detect/`: `load`/`parse` (OpenAPI 3.0.x/3.1.x, YAML or JSON, local `$ref` resolution),
@@ -211,7 +214,8 @@ default remains the user's `gh`. `PyJWT`/`cryptography` are an optional `[app]` 
 dependency; the core install is unchanged. 1,635 tests, offline (test RSA key, fake transport/runner).
 
 Known limits: self-hosted only; the provider bundle, local fan-out and installed discovery shipped
-in T10b/T10c/T10d, while webhook events and a hosted service remain later; the private key is the
+in T10b/T10c/T10d; webhook events shipped in T10f, the hosted service in T10e and hardened
+deployment in T15; the private key is the
 operator's secret; a malicious git hook or `GIT_TRACE` can still expose the token; Windows is not a
 target; no token-expiry refresh beyond one mint per remote.
 
@@ -244,7 +248,7 @@ tests, offline.
 
 Known limits: sequential, no rollback or retries, one app token per run; a listed repo must already
 be a local checkout; no provider note in the PR body. Installed fan-out (app discovery and temp
-clones) shipped in T10d; a hosted/webhook-driven service remains a later milestone.
+clones) shipped in T10d; webhook-driven runs shipped in T10f.
 
 ### T10d as built (2026-11-10)
 
@@ -425,7 +429,7 @@ worker and server; `--dry-run` omits `--open-pr`. 2,235 tests, offline.
 
 Known limits: self-hosted and local-only; no TLS, rate limiting or a reverse proxy (the token and
 webhook secret are the only guards); one sequential worker, no retries/cancel/parallelism; SQLite is
-the store; a run can outlive the HTTP request; a hardened cloud deployment is a later card.
+the store; a run can outlive the HTTP request; hardened cloud deployment shipped in T15.
 
 ### T10f as built (2026-11-14)
 
