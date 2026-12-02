@@ -50,8 +50,8 @@ migration bundle), T10c (local provider fan-out), T10d (installed provider fan-o
 service MVP), T10f (webhook-triggered runs), T11a (Rust locator), T11b (Go locator) and T11c (C#
 locator) shipped, T12a/T12b/T12c/T12d/T12e (receiver tracking) shipped, T13a (deployable service),
 T13b (resilience), T14 (CI/release), T15 (Postgres store + Kubernetes), T16 (launch readiness),
-T17 (rename to SDK Fit) and T20 (repo-wide cross-package receiver indexes for Python, TS/JS and Go)
-shipped; Rust cross-crate and C# cross-namespace indexes remain — do
+T17 (rename to SDK Fit) and T20 (repo-wide cross-package receiver indexes for all five languages)
+shipped; do
 not describe capability that isn't there yet. The launch name is resolved: `sdkfit`; see
 `docs/launch/NAME_CHECK.md`.
 

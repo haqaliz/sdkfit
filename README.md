@@ -51,7 +51,7 @@ are shipped.**
 column, and keeps anything it cannot prove in a separate ambiguity list — Python via `ast`,
 TypeScript/JavaScript, Rust, Go and C# via tree-sitter, and MCP `call_tool` sites via `locate_mcp`; no
 Node, Rust, Go or .NET analysis runtime; T20 resolves annotated helpers across TypeScript workspace
-packages, Go module subpackages and Python packages with the same no-guess policy;
+packages, Go module subpackages, Python packages, Rust crates and C# namespaces with the same no-guess policy;
 `src/sdkfit/propose/` turns the certain sites into a candidate
 diff and never applies it;
 `src/sdkfit/prove/` applies that diff to a copy and runs every configured proof stage before and

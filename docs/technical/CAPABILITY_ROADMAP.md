@@ -21,7 +21,7 @@ Engine capabilities in build order. Each lands test-first.
 | **T15** | **Hardened cloud deployment.** Shared Postgres queue and Kubernetes manifests. | T13 | Operator-owned cluster/secrets | **Shipped 2026-11-16** — `PostgresRunStore`, `--database-url`, Deployment/Ingress/HPA, cloud guide |
 | **T16** | **Launch readiness.** PyPI trusted publishing, GHCR image, offline demo and launch kit. | T15 | Operator-owned PyPI/registry | **Ready 2026-11-16** — OIDC publish, `ghcr.io` image job, demo/transcript, launch kit |
 | **T17** | **Rename to SDK Fit.** Resolve the launch-name collision end to end. | T16 | Repo/registry rename | **Shipped 2026-11-16** — `sdkfit` distribution/CLI/import, `SDKFIT_*`, repo/image/docs renamed, invariant test |
-| **T20** | **Repo-wide receiver indexes.** Resolve annotated helper returns across package boundaries so a receiver built by a cross-package factory is rooted. | T12e | Explicit evidence only; a duplicate name stays unrooted | **Shipped 2026-12-03** — TS workspace packages, Go module subpackages, Python cross-package guard |
+| **T20** | **Repo-wide receiver indexes.** Resolve annotated helper returns across package boundaries so a receiver built by a cross-package factory is rooted. | T12e | Explicit evidence only; a duplicate name stays unrooted | **Shipped 2026-12-03** — TS workspaces, Go subpackages, Python packages, Rust crates, C# namespaces |
 
 ### T1 as shipped (2026-10-26)
 
@@ -367,7 +367,7 @@ shared policy is unchanged. 2,662 tests, offline.
 Known limits: per-function only; `self`/`this`, generics/overloads and repo-wide cross-package
 indexes are not followed by the guarantee; an unannotated parameter is not evidence. T12e resolves
 cross-file signatures in the same package and closure capture; T20 widens receiver resolution to
-cross-package imports for Python, TypeScript/JavaScript and Go.
+cross-package imports for all five languages.
 
 ### T12e as built (2026-11-15)
 
@@ -494,8 +494,17 @@ duplicate exported name with different chains stays unrooted. 4 tests; 2,783 tot
 
 Known limits: TS resolves named imports only (default and `import * as` from a workspace package
 are not followed; no `tsconfig` paths or npm `exports` maps); Go is single-module (no `replace`
-graphs or multi-module workspaces); Rust cross-crate and C# cross-namespace indexes are the next
-slice; a helper name duplicated across packages is not evidence.
+graphs or multi-module workspaces); a helper name duplicated across packages is not evidence.
+
+### T20b as built (2026-12-03)
+
+`rust_scan` indexes every checked-in crate from its `Cargo.toml` (hyphens normalized), keeps only
+top-level `pub fn` return chains, and resolves `use other_crate::helper` across a workspace;
+`csharp_scan` indexes public `Type.Method` return chains across the repo and resolves a
+type-qualified helper call, so a factory in another namespace roots the receiver. A duplicate
+helper name or chain stays unrooted. 4 tests; 2,787 total, offline. Known limits: Rust grouped or
+aliased `use` paths and C# `using static`/bare helper calls are not followed; an unqualified
+duplicate stays no evidence.
 
 
 
