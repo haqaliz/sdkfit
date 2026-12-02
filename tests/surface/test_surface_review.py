@@ -229,6 +229,28 @@ def test_go_rust_and_csharp_public_additions_are_reported(tmp_path):
     assert ("csharp", "NewThing") in added
 
 
+def test_test_helpers_are_not_the_public_surface(tmp_path):
+    base = init(
+        tmp_path,
+        {
+            "src/lib.ts": "export function greet(name: string): string { return name; }\n",
+            "tests/test_lib.py": "def helper():\n    pass\n",
+        },
+    )
+    head = commit(
+        tmp_path,
+        {
+            "tests/test_lib.py": "def helper():\n    pass\n\n\ndef new_helper():\n    pass\n",
+            "scripts/release.py": "def publish():\n    pass\n",
+        },
+        "test and script helpers",
+    )
+
+    report = review(tmp_path, base, head)
+
+    assert report.symbols == ()
+
+
 def test_the_json_is_byte_stable_and_read_only(tmp_path):
     base = init(
         tmp_path,

@@ -55,6 +55,14 @@ _SURFACE = {
     ".cs": "csharp",
 }
 _NAMESPACE = re.compile(r"\bnamespace\s+([A-Za-z_][\w.]*)")
+# A test helper or an example is not the product's API surface.
+_SKIP_PARTS = frozenset(
+    {"tests", "test", "testing", "examples", "docs", "scripts", "benchmarks"}
+)
+
+
+def _is_surface_path(path: str) -> bool:
+    return not any(part in _SKIP_PARTS for part in Path(path).parts)
 
 
 def review(root: str | Path, base: str, head: str = "HEAD") -> ReviewReport:
@@ -72,7 +80,8 @@ def review(root: str | Path, base: str, head: str = "HEAD") -> ReviewReport:
         new = "" if status == "D" else git.blob(root, head, path) or ""
         language = _SURFACE.get(Path(path).suffix)
         if language is not None:
-            symbols.extend(_symbol_changes(root, language, path, old, new))
+            if _is_surface_path(path):
+                symbols.extend(_symbol_changes(root, language, path, old, new))
         elif Path(path).name in CONFIG_FILES:
             try:
                 config.extend(diff_config(path, old, new))
