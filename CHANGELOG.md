@@ -9,6 +9,10 @@ promise: flags, config keys and provider contracts may still change.
 
 ### Added
 
+- **Mock-assertion forms (T2b):** the Python locator now reads a mocked operation's
+  `call_args.kwargs["field"]` and `call_args[1]["field"]`, and attributes
+  `assert_has_calls([call(...)])` keywords and dict keys to the mocked operation. Each site is
+  reported once, certain or ambiguous, never both.
 - **Project site, brand and donations:** a GitHub Pages landing page (`site/`), the official SDK Fit
   logo across the README, site and launch assets, and an optional crypto donation link.
 

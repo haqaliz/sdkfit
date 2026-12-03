@@ -57,8 +57,16 @@ Known limits at this level: an SDK-shaped repo is assumed (a raw `requests`/`htt
 `NO_SDK_IMPORT`); aliases resolve one hop past an assignment-created alias; operation-scoped field
 changes report only the resolved call's arguments; `AMBIGUOUS_CALL_SITE` is the aggregate cause T4
 will report, not a T2 output. Mocked-operation assertion keywords are located for
-`assert_called_with` / `assert_called_once_with`; `call_args.kwargs["field"]`, `call_args[1]["field"]`
-and `assert_has_calls` are not.
+`assert_called_with` / `assert_called_once_with`, `call_args.kwargs["field"]`,
+`call_args[1]["field"]` and `assert_has_calls([call(...)])` (T2b).
+
+### T2b as built (2026-12-04)
+
+`src/sdkfit/locate/scan.py`: `visit_Subscript` reads a rootable receiver's
+`call_args.kwargs["field"]` and `call_args[1]["field"]` as a `DICT_KEY` site with the mocked
+operation's chain; `assert_has_calls([call(...)])` attributes each inner `call`'s keywords and dict
+keys to the mocked operation, and the inner call is suppressed so the same site is never both
+certain and ambiguous. 6 tests; 2,785 total, offline.
 
 ### T3 as built (2026-10-29)
 

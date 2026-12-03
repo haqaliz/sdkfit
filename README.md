@@ -48,8 +48,10 @@ T16 (launch readiness), T17 (rename to SDK Fit) and the `sdkfit check` /
 are shipped.**
 `src/sdkfit/detect/` diffs two OpenAPI 3.x documents — and two MCP `tools/list` documents — into typed
 `Change` records; `src/sdkfit/locate/` turns one of those records into call sites with file, line and
-column, and keeps anything it cannot prove in a separate ambiguity list — Python via `ast`,
-TypeScript/JavaScript, Rust, Go and C# via tree-sitter, and MCP `call_tool` sites via `locate_mcp`; no
+column, and keeps anything it cannot prove in a separate ambiguity list — Python via `ast`
+(including mock-assertion forms: `assert_called_with`, `call_args.kwargs[...]`, `call_args[1][...]`,
+`assert_has_calls`), TypeScript/JavaScript, Rust, Go and C# via tree-sitter, and MCP `call_tool`
+sites via `locate_mcp`; no
 Node, Rust, Go or .NET analysis runtime; `src/sdkfit/propose/` turns the certain sites into a candidate
 diff and never applies it;
 `src/sdkfit/prove/` applies that diff to a copy and runs every configured proof stage before and
