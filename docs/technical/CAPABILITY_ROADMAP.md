@@ -21,6 +21,8 @@ Engine capabilities in build order. Each lands test-first.
 | **T15** | **Hardened cloud deployment.** Shared Postgres queue and Kubernetes manifests. | T13 | Operator-owned cluster/secrets | **Shipped 2026-11-16** — `PostgresRunStore`, `--database-url`, Deployment/Ingress/HPA, cloud guide |
 | **T16** | **Launch readiness.** PyPI trusted publishing, GHCR image, offline demo and launch kit. | T15 | Operator-owned PyPI/registry | **Ready 2026-11-16** — OIDC publish, `ghcr.io` image job, demo/transcript, launch kit |
 | **T17** | **Rename to SDK Fit.** Resolve the launch-name collision end to end. | T16 | Repo/registry rename | **Shipped 2026-11-16** — `sdkfit` distribution/CLI/import, `SDKFIT_*`, repo/image/docs renamed, invariant test |
+| **T18** | **Stale-knowledge scanner.** A maintained per-ecosystem ruleset flags deprecated-but-still-compiling idioms proactively. | T2/T6/T11 | Flag only, never patch | **Shipped 2026-12-02** — `src/sdkfit/stale/`, `sdkfit stale`, 13 rules |
+| **T19** | **Branch surface-diff reviewer.** Summarizes a branch's API-surface/schema/config changes between two commits of the same repo. | T1; T2/T6/T11/T12 | Review only, no patch/PR | **Shipped 2026-12-02** — `src/sdkfit/surface/`, `sdkfit review` |
 | **T20** | **Repo-wide receiver indexes.** Resolve annotated helper returns across package boundaries so a receiver built by a cross-package factory is rooted. | T12e | Explicit evidence only; a duplicate name stays unrooted | **Shipped 2026-12-03** — TS workspaces, Go subpackages, Python packages, Rust crates, C# namespaces |
 
 All capabilities in this table are shipped as of 2026-12-03. The known limits under each section
