@@ -461,6 +461,30 @@ def _dict_literals(node: ast.expr) -> tuple[ast.Dict, ...]:
     return ()
 
 
+def _call_args_key(node: ast.Subscript) -> tuple[ast.expr, str, ast.expr] | None:
+    """``<receiver>.call_args.kwargs["k"]`` or ``<receiver>.call_args[1]["k"]``."""
+    key = node.slice
+    if not (isinstance(key, ast.Constant) and isinstance(key.value, str)):
+        return None
+    value = node.value
+    if isinstance(value, ast.Attribute) and value.attr == "kwargs":
+        call_args = value.value
+        if isinstance(call_args, ast.Attribute) and call_args.attr == "call_args":
+            return call_args.value, key.value, key
+        return None
+    if isinstance(value, ast.Subscript):
+        call_args = value.value
+        index = value.slice
+        if (
+            isinstance(call_args, ast.Attribute)
+            and call_args.attr == "call_args"
+            and isinstance(index, ast.Constant)
+            and index.value == 1
+        ):
+            return call_args.value, key.value, key
+    return None
+
+
 def _returns(
     tree: ast.Module,
     roots: dict[str, tuple[str, ...]],
@@ -604,6 +628,7 @@ class _Visitor(ast.NodeVisitor):
         self._bindings: dict[str, tuple[str, ...]] = {}
         self._returns: dict[str, tuple[str, ...]] = {}
         self._callee = 0
+        self._suppressed: set[int] = set()
         self.hits: list[Hit] = []
         self.dynamics: list[Dynamic] = []
 
@@ -784,6 +809,9 @@ class _Visitor(ast.NodeVisitor):
         return rooted
 
     def visit_Call(self, node: ast.Call) -> None:
+        if id(node) in self._suppressed:
+            self._suppressed.discard(id(node))
+            return
         root, tail = _parts(node.func)
         chain, rooted = self._ref(root, tail)
         callee_is_attribute = isinstance(node.func, ast.Attribute)
@@ -830,6 +858,8 @@ class _Visitor(ast.NodeVisitor):
         attributed = chain
         if rooted_call and len(chain) > 1 and chain[-1] in _MOCK_ASSERTIONS:
             attributed = chain[:-1]
+        if rooted_call and chain and chain[-1] == "assert_has_calls":
+            self._mock_assertions(node, chain[:-1])
         for keyword in node.keywords:
             if keyword.arg is None:
                 if rooted_call:
@@ -878,6 +908,58 @@ class _Visitor(ast.NodeVisitor):
             self.visit(argument)
         for keyword in node.keywords:
             self.visit(keyword.value)
+
+    def _mock_assertions(
+        self, node: ast.Call, chain: tuple[str, ...]
+    ) -> None:
+        """Attribute ``call(...)`` keywords inside ``assert_has_calls``."""
+        for argument in node.args:
+            if not isinstance(argument, (ast.List, ast.Tuple)):
+                continue
+            for element in argument.elts:
+                if not (
+                    isinstance(element, ast.Call)
+                    and isinstance(element.func, ast.Name)
+                    and element.func.id == "call"
+                ):
+                    continue
+                self._suppressed.add(id(element))
+                for keyword in element.keywords:
+                    if keyword.arg is not None:
+                        self._emit(
+                            keyword,
+                            SiteShape.KEYWORD,
+                            keyword.arg,
+                            chain,
+                            True,
+                        )
+                for value in element.args:
+                    for mapping in _dict_literals(value):
+                        for key in mapping.keys:
+                            if isinstance(key, ast.Constant) and isinstance(
+                                key.value, str
+                            ):
+                                self._emit(
+                                    key,
+                                    SiteShape.DICT_KEY,
+                                    key.value,
+                                    chain,
+                                    True,
+                                )
+
+    def visit_Subscript(self, node: ast.Subscript) -> None:
+        found = _call_args_key(node)
+        if found is not None:
+            receiver, symbol, key = found
+            chain, rooted = self._ref(*_parts(receiver))
+            self._emit(
+                key,
+                SiteShape.DICT_KEY,
+                symbol,
+                chain if rooted else (),
+                rooted,
+            )
+        self.generic_visit(node)
 
     def visit_Attribute(self, node: ast.Attribute) -> None:
         if self._callee == 0:

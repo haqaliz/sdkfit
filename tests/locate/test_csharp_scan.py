@@ -1966,6 +1966,7 @@ def test_a_member_access_helper_roots_the_receiver(tmp_path):
 
 
 # Spec AC2: a duplicate name across files is not evidence, its siblings still are.
+# Spec AC2: a type-qualified helper stays unambiguous when another type reuses the name.
 def test_a_cross_file_duplicate_name_is_not_evidence(tmp_path):
     repo = a_repo(
         tmp_path,
@@ -2018,8 +2019,18 @@ def test_a_cross_file_duplicate_name_is_not_evidence(tmp_path):
             9,
             SiteShape.CALL,
             "Create",
-            ("Charges", "Create"),
-            False,
+            ("StripeClient", "Charges", "Create"),
+            True,
+        ),
+        a_hit(
+            repo,
+            "main.cs",
+            8,
+            16,
+            SiteShape.ATTRIBUTE,
+            "Charges",
+            ("StripeClient", "Charges"),
+            True,
         ),
         a_hit(
             repo,
@@ -2102,8 +2113,18 @@ def test_an_unannotated_duplicate_makes_the_name_ambiguous(tmp_path):
             9,
             SiteShape.CALL,
             "Create",
-            ("Charges", "Create"),
-            False,
+            ("StripeClient", "Charges", "Create"),
+            True,
+        ),
+        a_hit(
+            repo,
+            "main.cs",
+            8,
+            16,
+            SiteShape.ATTRIBUTE,
+            "Charges",
+            ("StripeClient", "Charges"),
+            True,
         ),
     )
 
@@ -2145,8 +2166,8 @@ def test_a_same_file_duplicate_name_is_not_evidence(tmp_path):
     )
 
 
-# Spec AC1: a helper in another directory is not the same package.
-def test_a_cross_directory_helper_is_not_evidence(tmp_path):
+# Spec AC1: a type-qualified helper in another directory is evidence (T20b).
+def test_a_cross_directory_helper_is_evidence(tmp_path):
     repo = a_repo(
         tmp_path,
         {
@@ -2190,8 +2211,18 @@ def test_a_cross_directory_helper_is_not_evidence(tmp_path):
             9,
             SiteShape.CALL,
             "Create",
-            ("Charges", "Create"),
-            False,
+            ("StripeClient", "Charges", "Create"),
+            True,
+        ),
+        a_hit(
+            repo,
+            "main.cs",
+            8,
+            16,
+            SiteShape.ATTRIBUTE,
+            "Charges",
+            ("StripeClient", "Charges"),
+            True,
         ),
     )
 

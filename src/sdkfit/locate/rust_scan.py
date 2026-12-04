@@ -5,6 +5,7 @@ certain is decided elsewhere.
 """
 
 import posixpath
+import tomllib
 from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
 from functools import cache
@@ -256,6 +257,77 @@ def _returns(
     }
 
 
+@dataclass(frozen=True, slots=True)
+class _CrateIndex:
+    """One checked-in crate's public helper returns, keyed by free function."""
+
+    src: str
+    functions: Mapping[str, tuple[str, ...]]
+    files: Mapping[str, Mapping[str, tuple[str, ...]]]
+
+
+def _public_returns(
+    tree: Tree, roots: dict[str, tuple[str, ...]], crate: str
+) -> dict[str, tuple[str, ...]]:
+    """Top-level ``pub fn`` return chains; private and impl methods are not API."""
+    returns = _returns(tree, roots, crate)
+    public = set()
+    for node in tree.root_node.named_children:
+        if node.type != "function_item":
+            continue
+        if not any(
+            child.type == "visibility_modifier" and child.text == b"pub"
+            for child in node.named_children
+        ):
+            continue
+        name = node.child_by_field_name("name")
+        if name is not None:
+            public.add(_text(name))
+    return {name: chain for name, chain in returns.items() if name in public}
+
+
+def _crate_indexes(
+    root: Path,
+    modules: list[tuple[_Module, dict[str, tuple[str, ...]]]],
+    sdk_package: str,
+) -> dict[str, _CrateIndex]:
+    """Crate identifier -> public helper returns, from checked-in Cargo manifests."""
+    indexes: dict[str, _CrateIndex] = {}
+    for manifest in sorted(root.rglob("Cargo.toml")):
+        parts = manifest.relative_to(root).parts[:-1]
+        if any(part in {".git", "target", "node_modules"} for part in parts):
+            continue
+        try:
+            data = tomllib.loads(manifest.read_text(encoding="utf-8"))
+        except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError):
+            continue
+        package = data.get("package")
+        name = package.get("name") if isinstance(package, dict) else None
+        if not isinstance(name, str) or not name:
+            continue
+        directory = manifest.parent.relative_to(root).as_posix()
+        src = f"{directory}/src" if (manifest.parent / "src").is_dir() else directory
+        files: dict[str, dict[str, tuple[str, ...]]] = {}
+        for module, roots in modules:
+            if module.rel != src and not module.rel.startswith(f"{src}/"):
+                continue
+            files[module.rel] = _public_returns(module.tree, roots, sdk_package)
+        definitions: dict[str, set[tuple[str, ...]]] = {}
+        for returns in files.values():
+            for function, chain in returns.items():
+                definitions.setdefault(function, set()).add(chain)
+        indexes[name.replace("-", "_")] = _CrateIndex(
+            src,
+            {
+                function: next(iter(chains))
+                for function, chains in definitions.items()
+                if len(chains) == 1
+            },
+            files,
+        )
+    return indexes
+
+
 def _src_dir(rel: str) -> str:
     """The crate's ``src/`` directory for a module, else its own directory."""
     parts = rel.split("/")[:-1]
@@ -311,8 +383,9 @@ def _imports(
     declared: Mapping[str, str],
     index: Mapping[str, Mapping[str, tuple[str, ...]]],
     files: frozenset[str],
+    crates: Mapping[str, _CrateIndex],
 ) -> dict[str, tuple[str, ...]]:
-    """Bare names a file imports from another module, with their return chain."""
+    """Bare names a file imports from another module or crate, with their chain."""
     found: dict[str, tuple[str, ...]] = {}
     # shortcut: single-name `use` paths only; groups and aliases stay
     # unindexed until a fixture needs them.
@@ -323,6 +396,20 @@ def _imports(
             if child.type != "scoped_identifier":
                 continue
             segments = tuple(_text(child).split("::"))
+            crate_index = crates.get(segments[0])
+            if crate_index is not None and len(segments) >= 2:
+                if len(segments) == 2:
+                    chain = crate_index.functions.get(segments[1])
+                else:
+                    target = _path_file(crate_index.src, segments[1:-1], files)
+                    chain = (
+                        crate_index.files.get(target, {}).get(segments[-1])
+                        if target is not None
+                        else None
+                    )
+                if chain is not None:
+                    found[segments[-1]] = chain
+                continue
             if segments[0] == "crate":
                 target = _path_file(src, segments[1:-1], files)
             elif len(segments) == 2:
@@ -352,6 +439,7 @@ def _local_modules(
     module: _Module,
     index: Mapping[str, Mapping[str, tuple[str, ...]]],
     files: frozenset[str],
+    crates: Mapping[str, _CrateIndex],
 ) -> _Modules:
     """Spec AC1: resolve the module declarations and imports of one file."""
     src = _src_dir(module.rel)
@@ -361,7 +449,7 @@ def _local_modules(
         files,
         declared,
         index,
-        _imports(module, src, declared, index, files),
+        _imports(module, src, declared, index, files, crates),
     )
 
 
@@ -696,8 +784,9 @@ def scan_rust(
     root: str | Path, sdk_package: str, receivers: Mapping[str, str] | None = None
 ) -> ScanResult:
     """Parse ``root`` read-only and report SDK-rooted Rust evidence."""
+    root_path = Path(root)
     parsed = []
-    for module in _read(Path(root)):
+    for module in _read(root_path):
         roots, crate_used = _bindings(module.tree, sdk_package)
         parsed.append((module, roots, crate_used))
     files = frozenset(module.rel for module, _, _ in parsed)
@@ -706,6 +795,9 @@ def scan_rust(
         module.rel: _returns(module.tree, roots, sdk_package)
         for module, roots, _ in parsed
     }
+    crates = _crate_indexes(
+        root_path, [(module, roots) for module, roots, _ in parsed], sdk_package
+    )
     modules: list[str] = []
     hits: list[Hit] = []
     for module, roots, crate_used in parsed:
@@ -715,7 +807,7 @@ def scan_rust(
             roots,
             receivers or {},
             index[module.rel],
-            _local_modules(module, index, files),
+            _local_modules(module, index, files, crates),
         )
         visitor.visit(module.tree.root_node)
         if crate_used or visitor.rooted:

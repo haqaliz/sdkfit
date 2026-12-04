@@ -5,6 +5,7 @@ it cannot see through becomes a :class:`Dynamic`. Whether a hit is certain is
 decided elsewhere.
 """
 
+import json
 import posixpath
 from collections import deque
 from collections.abc import Iterator, Mapping
@@ -614,6 +615,69 @@ def _returns(
     }
 
 
+def _exported_names(tree: Tree) -> set[str]:
+    """The names a module exports, including ``default`` and re-export clauses."""
+    names: set[str] = set()
+    for node in tree.root_node.named_children:
+        if node.type != "export_statement":
+            continue
+        declaration = node.child_by_field_name("declaration")
+        if declaration is not None:
+            if declaration.type in _FUNCTION_SCOPES or declaration.type == "class_declaration":
+                name = declaration.child_by_field_name("name")
+                if name is not None:
+                    names.add(_text(name))
+            elif declaration.type == "lexical_declaration":
+                for child in declaration.named_children:
+                    if child.type != "variable_declarator":
+                        continue
+                    name = child.child_by_field_name("name")
+                    if name is not None:
+                        names.add(_text(name))
+        for child in node.named_children:
+            if child.type != "export_clause":
+                continue
+            for spec in child.named_children:
+                if spec.type != "export_specifier":
+                    continue
+                name = spec.child_by_field_name("name")
+                alias = spec.child_by_field_name("alias")
+                if name is not None:
+                    names.add(_text(alias if alias is not None else name))
+        if any(item.type == "default" for item in node.children):
+            names.add("default")
+    return names
+
+
+def _global_functions(
+    modules: list[_Module], sdk_package: str
+) -> dict[str, set[tuple[str, ...]]]:
+    """Exported helper name -> every SDK return chain it resolves to in the repo."""
+    sdk_parts = tuple(sdk_package.split("/"))
+    index: dict[str, set[tuple[str, ...]]] = {}
+    for module in modules:
+        roots, classes = _bindings(module.tree, sdk_package)
+        if not roots:
+            continue
+        alias_roots, _, _ = _aliases(
+            module.tree, roots, classes, sdk_package, module.source
+        )
+        returns = _returns(module.tree.root_node, {**roots, **alias_roots}, sdk_parts)
+        for name in _exported_names(module.tree):
+            chain = returns.get(name)
+            if chain is not None:
+                index.setdefault(name, set()).add(chain)
+    return index
+
+
+def _unique_chain(
+    chains: set[tuple[str, ...]] | None,
+) -> tuple[str, ...] | None:
+    if not chains or len(chains) != 1:
+        return None
+    return next(iter(chains))
+
+
 def _resolve_relative(
     importer: str, specifier: str, files: set[str]
 ) -> str | None:
@@ -628,7 +692,39 @@ def _resolve_relative(
     return next((candidate for candidate in candidates if candidate in files), None)
 
 
-def _reachable(modules: list[_Module], sdk_package: str) -> list[_Module]:
+def _workspace_packages(root: Path) -> dict[str, str]:
+    """Package name -> package directory, from every checked-in ``package.json``."""
+    packages: dict[str, str] = {}
+    for path in sorted(root.rglob("package.json")):
+        directories = path.relative_to(root).parts[:-1]
+        if any(
+            directory in _SKIP_DIRECTORIES or directory.startswith(".")
+            for directory in directories
+        ):
+            continue
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+            continue
+        name = data.get("name") if isinstance(data, dict) else None
+        if isinstance(name, str) and name:
+            directory = path.parent.relative_to(root).as_posix()
+            if directory != ".":
+                packages[name] = directory
+    return packages
+
+
+def _package_dir(specifier: str, packages: Mapping[str, str]) -> str | None:
+    """The workspace package directory a specifier names, longest name first."""
+    for name in sorted(packages, key=len, reverse=True):
+        if specifier == name or specifier.startswith(f"{name}/"):
+            return packages[name]
+    return None
+
+
+def _reachable(
+    modules: list[_Module], sdk_package: str, packages: Mapping[str, str]
+) -> list[_Module]:
     files = {module.rel for module in modules}
     by_rel = {module.rel: module for module in modules}
     specifiers = {
@@ -637,10 +733,18 @@ def _reachable(modules: list[_Module], sdk_package: str) -> list[_Module]:
     importers: dict[str, set[str]] = {}
     for module in modules:
         for specifier in specifiers[module.rel]:
-            if not specifier.startswith("."):
-                continue
-            target = _resolve_relative(module.rel, specifier, files)
-            if target is not None:
+            targets: set[str] = set()
+            if specifier.startswith("."):
+                target = _resolve_relative(module.rel, specifier, files)
+                if target is not None:
+                    targets.add(target)
+            else:
+                directory = _package_dir(specifier, packages)
+                if directory is not None:
+                    targets.update(
+                        rel for rel in files if rel.startswith(f"{directory}/")
+                    )
+            for target in targets:
                 importers.setdefault(target, set()).add(module.rel)
     queue = deque(
         module.rel
@@ -671,11 +775,16 @@ def _imported(
     module: _Module,
     returns: Mapping[str, Mapping[str, tuple[str, ...]]],
     files: set[str],
+    packages: Mapping[str, str],
+    global_functions: Mapping[str, set[tuple[str, ...]]],
+    sdk_package: str,
 ) -> _Imported:
-    """Resolve a file's relative imports against the indexed modules.
+    """Resolve a file's relative and workspace imports against the indexes.
 
     Spec AC1/AC2: only a resolved same-package import is evidence; the named,
-    default and namespace forms map to the defining module's return chains.
+    default and namespace forms map to the defining module's return chains. A
+    workspace-package import resolves through the repo-wide exported-name index,
+    and only when the name is unique across the repo.
     """
     # shortcut: ES imports only; a relative require is reachability-only.
     functions: dict[str, tuple[str, ...]] = {}
@@ -684,21 +793,34 @@ def _imported(
         if node.type != "import_statement" or _type_only(node):
             continue
         specifier = _import_source(node)
-        if specifier is None or not specifier.startswith("."):
+        if specifier is None or _is_sdk(specifier, sdk_package):
             continue
-        target = _resolve_relative(module.rel, specifier, files)
-        if target is None:
-            continue
-        index = returns.get(target, {})
+        if specifier.startswith("."):
+            target = _resolve_relative(module.rel, specifier, files)
+            if target is None:
+                continue
+            index = returns.get(target, {})
+            global_lookup = False
+        else:
+            if _package_dir(specifier, packages) is None:
+                continue
+            index = {}
+            global_lookup = True
         for clause in node.named_children:
             if clause.type != "import_clause":
                 continue
             for child in clause.named_children:
                 if child.type == "identifier":
-                    chain = index.get("default")
+                    chain = (
+                        _unique_chain(global_functions.get("default"))
+                        if global_lookup
+                        else index.get("default")
+                    )
                     if chain is not None:
                         functions[_text(child)] = chain
                 elif child.type == "namespace_import":
+                    if global_lookup:
+                        continue
                     identifier = next(
                         (
                             item
@@ -717,7 +839,11 @@ def _imported(
                         if name_node is None:
                             continue
                         name = _text(name_node)
-                        chain = index.get("default" if name == "default" else name)
+                        chain = (
+                            _unique_chain(global_functions.get(name))
+                            if global_lookup
+                            else index.get("default" if name == "default" else name)
+                        )
                         if chain is None:
                             continue
                         alias = spec.child_by_field_name("alias")
@@ -1085,8 +1211,11 @@ def scan_ts(
     receivers: Mapping[str, str] | None = None,
 ) -> ScanResult:
     """Parse ``root`` read-only and report SDK-rooted TS/JS evidence."""
-    modules = _read(Path(root))
-    reachable = _reachable(modules, sdk_package)
+    root_path = Path(root)
+    modules = _read(root_path)
+    packages = _workspace_packages(root_path)
+    reachable = _reachable(modules, sdk_package, packages)
+    global_functions = _global_functions(modules, sdk_package)
     sdk_parts = tuple(sdk_package.split("/"))
     files = {module.rel for module in modules}
     # Spec AC1/S1: index each module's resolved signatures before the pass.
@@ -1116,7 +1245,14 @@ def scan_ts(
             roots,
             classes,
             receivers or {},
-            _imported(module, index, files),
+            _imported(
+                module,
+                index,
+                files,
+                packages,
+                global_functions,
+                sdk_package,
+            ),
             returns,
         )
         visitor.visit(module.tree.root_node)
