@@ -1,0 +1,61 @@
+ecosystem: vue
+rules:
+  - id: vue2-new-vue
+    module: vue
+    symbol: Vue
+    shape: new
+    title: The Vue 2 global constructor is removed in Vue 3
+    replacement: Use createApp(App).mount("#app") from vue.
+    since: Vue 3.0
+    severity: error
+    docs: https://v3-migration.vuejs.org/breaking-changes/global-api.html
+  - id: vue2-filter
+    module: vue
+    symbol: filter
+    chain: Vue.filter
+    shape: call
+    title: Vue.filter is removed in Vue 3
+    replacement: Use a computed property or app.config.globalProperties.
+    since: Vue 3.0
+    severity: error
+    docs: https://v3-migration.vuejs.org/breaking-changes/filters.html
+  - id: vue2-component
+    module: vue
+    symbol: component
+    chain: Vue.component
+    shape: call
+    title: Vue.component is removed in Vue 3
+    replacement: Register components on the app from createApp.
+    since: Vue 3.0
+    severity: error
+    docs: https://v3-migration.vuejs.org/breaking-changes/global-api.html
+  - id: vue2-directive
+    module: vue
+    symbol: directive
+    chain: Vue.directive
+    shape: call
+    title: Vue.directive is removed in Vue 3
+    replacement: Register directives on the app from createApp.
+    since: Vue 3.0
+    severity: error
+    docs: https://v3-migration.vuejs.org/breaking-changes/global-api.html
+  - id: vue2-mixin
+    module: vue
+    symbol: mixin
+    chain: Vue.mixin
+    shape: call
+    title: Vue.mixin is removed in Vue 3
+    replacement: Register the mixin on the app from createApp.
+    since: Vue 3.0
+    severity: error
+    docs: https://v3-migration.vuejs.org/breaking-changes/global-api.html
+  - id: vue2-prototype
+    module: vue
+    symbol: prototype
+    chain: Vue.prototype
+    shape: attribute
+    title: Vue.prototype is removed in Vue 3
+    replacement: Use app.config.globalProperties.
+    since: Vue 3.0
+    severity: error
+    docs: https://v3-migration.vuejs.org/breaking-changes/global-api.html

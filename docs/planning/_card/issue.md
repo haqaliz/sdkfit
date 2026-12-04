@@ -1,23 +1,20 @@
-# Card: release/v0.5.0
+# Card: branch surface-diff reviewer (T19 / M4.2)
 
-- **Source:** FALLBACK — no GitHub issue (`gh issue list` is empty).
-- **Owner:** aliz
-- **Type:** release
-- **Capability:** **Launch release** — v0.5.0 under the SDK Fit name
-- **Milestone:** after T17
-- **Branch:** `release/v0.5.0/aliz`
-- **Worktree:** `.claude/worktrees/release-v0.5.0`
+Source: `docs/ROADMAP.md` M4.2, `docs/technical/CAPABILITY_ROADMAP.md` T19.
+No GitHub issue reachable at start (offline); this brief is the source.
 
 ## Brief
 
-The first release under **SDK Fit** (`sdkfit`). It moves the T16 launch-readiness work and the T17
-rename from `Unreleased` into `0.5.0`, bumps the package, and publishes the annotated `v0.5.0` tag.
-The tag workflow creates the GitHub release with the wheel/sdist, publishes the
-`ghcr.io/haqaliz/sdkfit` image, and publishes `sdkfit` to PyPI via OIDC trusted publishing
-(`PYPI_PUBLISH=true`, `pypi` environment).
+Summarizes what an agent-authored branch actually changed at the API-surface/schema/config
+level (not a line diff), for any repo, not only a vendor-triggered change.
 
-No behavior change; no new features; the service stays self-hosted.
+Reuses T1's diff rendering and T2/T6/T11/T12's locator + receiver-tracking engine
+against two commits of the *same* repo instead of two vendor spec versions.
 
-## Scope fence
+Guardrail: review surface only; no patch, no PR.
 
-Not this card: new features, a Product Hunt submission, generated visuals, a hosted demo.
+## Acceptance (from the milestone)
+
+`git checkout` a branch, run one command against its base, and read what changed at the
+surface level: exported symbols, OpenAPI schema, dependencies/config, and the in-repo call
+sites still using a removed or changed shape.
