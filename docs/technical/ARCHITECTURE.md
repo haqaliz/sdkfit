@@ -74,7 +74,9 @@ tests/        offline; fixture repos and specs; no network, no model calls
   in all five languages, so `client.resource.method` is reported as `Type.resource.method`; T12c
   also roots a receiver from a same-file function/method's annotated return type, and T12d roots an
   annotated parameter inside its function body; T12e resolves annotated helpers across the same
-  package/module/namespace and lets closures inherit the enclosing bindings. A method chain on an
+  package/module/namespace and lets closures inherit the enclosing bindings; T20 extends that to
+  TypeScript workspace packages, Go module subpackages, Python packages, Rust crates and C#
+  namespaces, resolving a name only when it maps to one return chain. A method chain on an
   untracked receiver, macros, re-exported crates, Go dot imports, C# `using static`/`dynamic`,
   reflection and multi-hop data flow are not followed and produce no site, never a guess.
 - **Stale knowledge is a second trigger, not a second engine.** `src/sdkfit/stale/` loads a
@@ -288,5 +290,6 @@ test"` is just a user command.
   inference) and T12e (cross-file signatures and closures) shipped; T13a (deployable service),
   T13b (resilience), T14 (CI and release pipeline), T15 (Postgres store + Kubernetes manifests),
   T16 (launch readiness) and T17 (rename to SDK Fit) shipped; T10f (webhook-triggered runs) shipped.
-  Repo-wide cross-package indexes are not started. v0.1.0 was the first tagged release
+  Repo-wide cross-package indexes shipped as T20 for all five languages (Python, TypeScript/
+  JavaScript, Go, Rust crates and C# namespaces). v0.1.0 was the first tagged release
   (2026-11-13); v0.2.0 shipped 2026-11-14; v0.3.0 shipped 2026-11-15; v0.4.0 shipped 2026-11-16; v0.5.0 shipped 2026-11-16.

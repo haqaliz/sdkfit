@@ -67,7 +67,8 @@ deployable service behind Caddy) and T13b (workers/retries/cancel/metrics/SQLite
 2026-11-12; T10f (webhook-triggered runs) shipped 2026-11-14; T14 (CI and release pipeline) shipped
 2026-11-14; T15 (Postgres store, `--database-url` and Kubernetes manifests) shipped 2026-11-16. The
 service is containerized, resilient, event-triggerable and horizontally scalable; repo-wide
-cross-package receiver indexes are not. T16 (launch readiness) and T17 (rename to SDK Fit) are
+cross-package receiver indexes shipped as T20 for all five languages (Python, TS/JS, Go, Rust
+crates and C# namespaces). T16 (launch readiness) and T17 (rename to SDK Fit) are
 ready: PyPI trusted publishing, a GHCR image job, the offline demo, the launch kit and a resolved
 `SDK Fit`/`sdkfit` name.
 

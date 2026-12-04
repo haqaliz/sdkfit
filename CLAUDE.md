@@ -17,7 +17,7 @@ The name is literal: when an API changes, the consumer side has to fit the new s
 finds the calls that no longer fit, patches the ones it can prove, and leaves the rest unrooted
 rather than guessing.
 
-Status: **T1, T2, T3, T4, T5, T6, T7, T8a, T8b, T8c, T9, T10a, T10b, T10c, T10d, T10e, T10f, T11a, T11b, T11c, T12a, T12b, T12c, T12d, T12e, T13a, T13b, T14, T15, T16, T17, T18, T19 and M1.4 shipped.**
+Status: **T1, T2, T3, T4, T5, T6, T7, T8a, T8b, T8c, T9, T10a, T10b, T10c, T10d, T10e, T10f, T11a, T11b, T11c, T12a, T12b, T12c, T12d, T12e, T13a, T13b, T14, T15, T16, T17, T20 and M1.4 shipped.**
 **v0.1.0 released 2026-11-13 (the first tag); v0.2.0 released 2026-11-14; v0.3.0 released 2026-11-15; v0.4.0 released 2026-11-16; v0.5.0 released 2026-11-16**
 — see `CHANGELOG.md` and `docs/RELEASE.md`.
 `src/sdkfit/detect/` turns two OpenAPI 3.x documents — and, for T8a, two MCP `tools/list` documents —
@@ -31,16 +31,10 @@ and records the strongest level that actually passed (`TESTS_PASSED`, `CHARACTER
 deterministic PR whose title and body state that level, then clones a clean checkout, commits the
 exact diff to a new branch and opens the PR through the user's own `git` and `gh` or a GitHub App
 installation (`--remote app`); `src/sdkfit/cli/` exposes `sdkfit check`, `sdkfit fix`,
-`sdkfit provider migrate`, `sdkfit probe`, `sdkfit stale`, `sdkfit review` and `sdkfit corpus` with `--language python|ts`,
+`sdkfit provider migrate`, `sdkfit probe` and `sdkfit corpus` with `--language python|ts`,
 `--source openapi|mcp`, `--build`/`--characterize`/`--replay`/`--check`, the five-level `--require`,
 text or byte-stable JSON, honest exit codes, `sdkfit.toml` config, and `fix --open-pr` delegating to
-T5 with the required level and a draft gate; `src/sdkfit/stale/` scans a repo against a checked-in
-per-ecosystem YAML ruleset (SwiftUI, FastAPI/Pydantic v2, Vue 3) through the shipped locators plus a
-new offline Swift lexical scanner, reports file/line/column and a replacement, and never patches;
-`src/sdkfit/surface/` reviews two commits of the same repo as an API-surface diff (Python/TS/Go/
-Rust/C# exported symbols, OpenAPI typed changes, dependency/config changes), reuses the shipped
-locators for the call sites still using a removed or changed symbol, and never patches;
-`src/sdkfit/provider/` loads a portable migration bundle
+T5 with the required level and a draft gate; `src/sdkfit/provider/` loads a portable migration bundle
 and runs the same pipeline for one target repo; `src/sdkfit/probe/` connects to an MCP server over
 stdio, runs probe tasks through a user-supplied agent and reports what worked, with no model or
 network; `src/sdkfit/corpus/` records `(change, patch, proof, outcome)` runs and reports by
@@ -56,9 +50,8 @@ migration bundle), T10c (local provider fan-out), T10d (installed provider fan-o
 service MVP), T10f (webhook-triggered runs), T11a (Rust locator), T11b (Go locator) and T11c (C#
 locator) shipped, T12a/T12b/T12c/T12d/T12e (receiver tracking) shipped, T13a (deployable service),
 T13b (resilience), T14 (CI/release), T15 (Postgres store + Kubernetes), T16 (launch readiness),
-T17 (rename to SDK Fit), T18 (stale-knowledge scanner) and T19 (branch surface-diff reviewer)
-shipped, while repo-wide cross-package
-receiver indexes are not started — do
+T17 (rename to SDK Fit) and T20 (repo-wide cross-package receiver indexes for all five languages)
+shipped; do
 not describe capability that isn't there yet. The launch name is resolved: `sdkfit`; see
 `docs/launch/NAME_CHECK.md`.
 
