@@ -7,8 +7,24 @@ promise: flags, config keys and provider contracts may still change.
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-04
+
 ### Added
 
+- **Stale-knowledge scanner (T18):** `sdkfit stale <repo>` flags deprecated-but-still-compiling
+  idioms from a checked-in per-ecosystem YAML ruleset (SwiftUI, FastAPI/Pydantic v2, Vue 3) at
+  file/line/column with a replacement hint, reusing the shipped locators plus a new offline Swift
+  lexical scanner. It never patches, proves or opens a PR; `--rules PATH` appends a team ruleset and
+  a bad or duplicate rule is a named error.
+- **Branch surface-diff reviewer (T19):** `sdkfit review <repo> --base REV [--head REV]` reports what
+  a branch changed at the API-surface level instead of a line diff: exported Python/TS/Go/Rust/C#
+  symbols, OpenAPI changes through the shipped T1 diff, and dependency/config changes. Removed or
+  changed symbols list the in-repo call sites still using them, through the shipped locators.
+- **Repo-wide receiver indexes (T20/T20b):** cross-package annotated-helper resolution for
+  TypeScript/JavaScript workspaces, Go module subpackages, Python packages, Rust crates and C#
+  namespaces. A helper name that resolves to more than one return chain is not evidence.
+- **Mock-assertion forms (T2b):** the Python locator reads `call_args.kwargs["field"]`,
+  `call_args[1]["field"]` and `assert_has_calls([call(...)])`, and reports each site once.
 - **Project site, brand and donations:** a GitHub Pages landing page (`site/`), the official SDK Fit
   logo across the README, site and launch assets, and an optional crypto donation link.
 
