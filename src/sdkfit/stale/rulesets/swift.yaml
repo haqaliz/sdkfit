@@ -1,0 +1,30 @@
+ecosystem: swift
+rules:
+  - id: swiftui-navigation-view
+    module: SwiftUI
+    symbol: NavigationView
+    shape: type
+    title: NavigationView is deprecated
+    replacement: Use NavigationStack or NavigationSplitView.
+    since: iOS 16.0
+    severity: warning
+    docs: https://developer.apple.com/documentation/swiftui/navigationstack
+  - id: swiftui-foreground-color
+    module: SwiftUI
+    symbol: foregroundColor
+    shape: call
+    title: foregroundColor(_:) is deprecated
+    replacement: Use foregroundStyle(_:).
+    since: iOS 17.0
+    severity: warning
+    docs: https://developer.apple.com/documentation/swiftui/view/foregroundstyle(_:)
+  - id: swiftui-onchange-perform
+    module: SwiftUI
+    symbol: onChange
+    shape: call
+    labels: [of, perform]
+    title: onChange(of:perform:) is deprecated
+    replacement: Use onChange(of:initial:_:) with a zero- or two-parameter closure.
+    since: iOS 17.0
+    severity: warning
+    docs: https://developer.apple.com/documentation/swiftui/view/onchange(of:initial:_:)

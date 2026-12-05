@@ -17,7 +17,7 @@ The name is literal: when an API changes, the consumer side has to fit the new s
 finds the calls that no longer fit, patches the ones it can prove, and leaves the rest unrooted
 rather than guessing.
 
-Status: **T1, T2, T3, T4, T5, T6, T7, T8a, T8b, T8c, T9, T10a, T10b, T10c, T10d, T10e, T10f, T11a, T11b, T11c, T12a, T12b, T12c, T12d, T12e, T13a, T13b, T14, T15, T16, T17 and M1.4 shipped.**
+Status: **T1, T2, T3, T4, T5, T6, T7, T8a, T8b, T8c, T9, T10a, T10b, T10c, T10d, T10e, T10f, T11a, T11b, T11c, T12a, T12b, T12c, T12d, T12e, T13a, T13b, T14, T15, T16, T17, T20 and M1.4 shipped.**
 **v0.1.0 released 2026-11-13 (the first tag); v0.2.0 released 2026-11-14; v0.3.0 released 2026-11-15; v0.4.0 released 2026-11-16; v0.5.0 released 2026-11-16**
 — see `CHANGELOG.md` and `docs/RELEASE.md`.
 `src/sdkfit/detect/` turns two OpenAPI 3.x documents — and, for T8a, two MCP `tools/list` documents —
@@ -49,8 +49,9 @@ keyword attribution). Phase 2 is complete; Phase 3's T10a (GitHub App remote), T
 migration bundle), T10c (local provider fan-out), T10d (installed provider fan-out), T10e (hosted
 service MVP), T10f (webhook-triggered runs), T11a (Rust locator), T11b (Go locator) and T11c (C#
 locator) shipped, T12a/T12b/T12c/T12d/T12e (receiver tracking) shipped, T13a (deployable service),
-T13b (resilience), T14 (CI/release), T15 (Postgres store + Kubernetes), T16 (launch readiness) and
-T17 (rename to SDK Fit) shipped, while repo-wide cross-package receiver indexes are not started — do
+T13b (resilience), T14 (CI/release), T15 (Postgres store + Kubernetes), T16 (launch readiness),
+T17 (rename to SDK Fit) and T20 (repo-wide cross-package receiver indexes for all five languages)
+shipped; do
 not describe capability that isn't there yet. The launch name is resolved: `sdkfit`; see
 `docs/launch/NAME_CHECK.md`.
 

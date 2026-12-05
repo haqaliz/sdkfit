@@ -64,6 +64,9 @@ from sdkfit.service.runner import CommandRunner, Outcome as RunOutcome
 from sdkfit.service.store import StoreError
 from sdkfit.service.triggers import parse_triggers
 from sdkfit.service.worker import Worker
+from sdkfit.stale import bundled_rules, combine_rules, load_rules, scan_stale
+from sdkfit.surface.git import GitError
+from sdkfit.surface.review import review as surface_review
 
 from .config import (
     LANGUAGES,
@@ -87,6 +90,10 @@ from .report import (
     render_fix_text,
     render_provider_json,
     render_provider_text,
+    render_review_json,
+    render_review_text,
+    render_stale_json,
+    render_stale_text,
 )
 
 # Spec AC1: the installed package version, with a stable fallback for a source run.
@@ -358,6 +365,31 @@ def _parser() -> argparse.ArgumentParser:
     )
     probe_command.add_argument("--json", action="store_true", help="machine output")
 
+    # T18: a ruleset scan, not a two-version diff.
+    stale = commands.add_parser(
+        "stale", help="flag deprecated idioms from a maintained ruleset"
+    )
+    stale.add_argument("repo", help="repository to analyze")
+    stale.add_argument(
+        "--rules",
+        action="append",
+        default=[],
+        metavar="PATH",
+        help="extra YAML ruleset file or directory; repeatable",
+    )
+    stale.add_argument("--json", action="store_true", help="machine output")
+
+    # T19: review a branch's surface, not its line diff.
+    review_command = commands.add_parser(
+        "review", help="summarize a branch's API-surface changes"
+    )
+    review_command.add_argument("repo", help="repository to review")
+    review_command.add_argument("--base", required=True, help="base revision")
+    review_command.add_argument(
+        "--head", default="HEAD", help="head revision (default: HEAD)"
+    )
+    review_command.add_argument("--json", action="store_true", help="machine output")
+
     # Spec AC1: the corpus subcommand takes a file, not a repo/spec pair.
     corpus = commands.add_parser("corpus", help="record and report benchmark runs")
     corpus_commands = corpus.add_subparsers(
@@ -491,6 +523,29 @@ def _check(args: argparse.Namespace, config: CliConfig) -> int:
     text = render_check_json(located) if args.json else render_check_text(located)
     print(text, end="")
     return check_exit(located)
+
+
+def _stale(args: argparse.Namespace) -> int:
+    repo = Path(args.repo)
+    if not repo.is_dir():
+        raise _Usage(f"repository is not a directory: {args.repo}")
+    report = scan_stale(repo, combine_rules(bundled_rules(), load_rules(args.rules)))
+    text = render_stale_json(report) if args.json else render_stale_text(report)
+    print(text, end="")
+    return 1 if report.findings else 0
+
+
+def _review(args: argparse.Namespace) -> int:
+    repo = Path(args.repo)
+    if not repo.is_dir():
+        raise _Usage(f"repository is not a directory: {args.repo}")
+    try:
+        report = surface_review(repo, args.base, args.head)
+    except GitError as error:
+        return _fail("git", str(error), json_mode=bool(args.json))
+    text = render_review_json(report) if args.json else render_review_text(report)
+    print(text, end="")
+    return 1 if report.changed else 0
 
 
 # Spec AC2: the app identity from flags/env, shared by the remote and --installed.
@@ -1120,6 +1175,10 @@ def main(argv: Sequence[str] | None = None, *, remote: Remote | None = None) -> 
             return _corpus(args)
         if args.command == "probe":
             return _probe(args)
+        if args.command == "stale":
+            return _stale(args)
+        if args.command == "review":
+            return _review(args)
         if args.command == "provider":
             if args.provider_command == "serve":
                 return _serve(args)

@@ -24,6 +24,14 @@ _MEMBER_SCOPES = frozenset(
     }
 )
 _CLOSURES = frozenset({"local_function_statement", "lambda_expression"})
+_TYPE_DECLS = frozenset(
+    {
+        "class_declaration",
+        "struct_declaration",
+        "interface_declaration",
+        "record_declaration",
+    }
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -203,6 +211,40 @@ def _package_returns(
     return returns, ambiguous
 
 
+def _namespace_returns(
+    modules: list[tuple[_Module, _Roots]],
+) -> dict[str, tuple[str, ...]]:
+    """``Type.Method`` -> SDK return chain, only when unique across the repo."""
+    definitions: dict[str, set[tuple[str, ...]]] = {}
+    for module, roots in modules:
+        for type_node in _walk(module.tree.root_node):
+            if type_node.type not in _TYPE_DECLS:
+                continue
+            type_name = type_node.child_by_field_name("name")
+            body = type_node.child_by_field_name("body")
+            if type_name is None or body is None:
+                continue
+            for member in body.named_children:
+                if member.type != "method_declaration":
+                    continue
+                if not any(
+                    child.type == "modifier" and child.text == b"public"
+                    for child in member.named_children
+                ):
+                    continue
+                name = member.child_by_field_name("name")
+                chain = _type_chain(_return_type(member), roots)
+                if name is not None and chain is not None:
+                    definitions.setdefault(
+                        f"{_text(type_name)}.{_text(name)}", set()
+                    ).add(chain)
+    return {
+        key: next(iter(chains))
+        for key, chains in definitions.items()
+        if len(chains) == 1
+    }
+
+
 def _usings(tree: Tree, sdk_package: str) -> tuple[_Roots, bool]:
     """The rooted names and whether a `using static` imports the root."""
     sdk_parts = tuple(sdk_package.split("."))
@@ -257,6 +299,7 @@ class _Visitor:
         roots: _Roots,
         receivers: Mapping[str, str],
         returns: Mapping[str, tuple[str, ...]],
+        imported: Mapping[str, tuple[str, ...]] | None = None,
     ) -> None:
         self._source = source
         self._roots = roots
@@ -264,6 +307,7 @@ class _Visitor:
             key.replace("::", "."): value for key, value in receivers.items()
         }
         self._returns = returns
+        self._imported = imported or {}
         self._bindings: dict[str, tuple[tuple[str, ...] | None, tuple[Node, ...]]] = {}
         self.hits: list[Hit] = []
 
@@ -358,6 +402,8 @@ class _Visitor:
             ):
                 return None, ()
             annotated = self._returns.get(segments[-1])
+            if annotated is None and len(segments) == 2:
+                annotated = self._imported.get(f"{segments[0]}.{segments[1]}")
             return (annotated, ()) if annotated is not None else (None, ())
         return None, ()
 
@@ -568,6 +614,9 @@ def scan_csharp(
     returns, ambiguous = _package_returns(
         [(module, roots) for module, roots, _ in parsed]
     )
+    namespace_returns = _namespace_returns(
+        [(module, roots) for module, roots, _ in parsed]
+    )
     modules: list[str] = []
     hits: list[Hit] = []
     for module, roots, static_import in parsed:
@@ -583,6 +632,7 @@ def scan_csharp(
             roots,
             receivers or {},
             {**returns.get(directory, {}), **same_file},
+            namespace_returns,
         )
         visitor.visit(module.tree.root_node)
         if (

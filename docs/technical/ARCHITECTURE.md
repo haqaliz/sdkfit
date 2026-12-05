@@ -4,12 +4,13 @@ Design intent. **T1 (detect), T2 (locate, Python), T3 (propose), T4 (prove), T5 
 (locate, TypeScript/JavaScript), T7 (proof ladder), T8a (MCP tool-schema diffs), T8b (Python MCP
 tool-call locator), T8c (`sdkfit probe`), T9 (benchmark corpus), T10a (GitHub App remote), T10b
 (provider migration bundle), T10c (local provider fan-out), T10d (installed provider fan-out), T10e
-(hosted provider service), T11a (locate, Rust), T11b (locate, Go), T11c (locate, C#) and the
+(hosted provider service), T11a (locate, Rust), T11b (locate, Go), T11c (locate, C#), T18
+(stale-knowledge scanner), T19 (branch surface-diff reviewer) and the
 `sdkfit check` / `sdkfit fix` / `sdkfit provider migrate` / `sdkfit provider serve` / `sdkfit probe` /
-`sdkfit corpus` CLI are implemented** under `src/sdkfit/detect/`, `src/sdkfit/locate/`,
-`src/sdkfit/propose/`, `src/sdkfit/prove/`, `src/sdkfit/pr/`, `src/sdkfit/provider/`,
-`src/sdkfit/service/`, `src/sdkfit/probe/`, `src/sdkfit/corpus/` and `src/sdkfit/cli/`. The later
-stages are not.
+`sdkfit stale` / `sdkfit review` / `sdkfit corpus` CLI are implemented** under `src/sdkfit/detect/`,
+`src/sdkfit/locate/`, `src/sdkfit/propose/`, `src/sdkfit/prove/`, `src/sdkfit/pr/`,
+`src/sdkfit/provider/`, `src/sdkfit/service/`, `src/sdkfit/probe/`, `src/sdkfit/stale/`,
+`src/sdkfit/surface/`, `src/sdkfit/corpus/` and `src/sdkfit/cli/`. The later stages are not.
 
 ## Pipeline
 
@@ -45,8 +46,10 @@ src/sdkfit/
   provider/   T10b/T10c: bundle and repos-file loaders    <- built (JSON + text)
   service/    T10e: SQLite queue, runner, worker, API       <- built (HTTP + SQLite)
   probe/      T8c: MCP stdio probe, agent plan, report  <- built (tools only)
+  stale/      T18: YAML ruleset, Python/TS locator reuse, Swift lexical scan <- built (flag only)
+  surface/    T19: per-language surface diff, T1 spec diff, config diff <- built (review only)
   corpus/     T9: benchmark records                         <- built (JSONL + report)
-  cli/        sdkfit check | fix | provider migrate | provider serve | probe | corpus <- built
+  cli/        sdkfit check | fix | provider migrate | provider serve | probe | stale | review | corpus <- built
 tests/        offline; fixture repos and specs; no network, no model calls
 ```
 
@@ -71,9 +74,22 @@ tests/        offline; fixture repos and specs; no network, no model calls
   in all five languages, so `client.resource.method` is reported as `Type.resource.method`; T12c
   also roots a receiver from a same-file function/method's annotated return type, and T12d roots an
   annotated parameter inside its function body; T12e resolves annotated helpers across the same
-  package/module/namespace and lets closures inherit the enclosing bindings. A method chain on an
+  package/module/namespace and lets closures inherit the enclosing bindings; T20 extends that to
+  TypeScript workspace packages, Go module subpackages, Python packages, Rust crates and C#
+  namespaces, resolving a name only when it maps to one return chain. A method chain on an
   untracked receiver, macros, re-exported crates, Go dot imports, C# `using static`/`dynamic`,
   reflection and multi-hop data flow are not followed and produce no site, never a guess.
+- **Stale knowledge is a second trigger, not a second engine.** `src/sdkfit/stale/` loads a
+  checked-in YAML ruleset (`SwiftUI` deprecations, FastAPI/Pydantic v2, Vue 3 global APIs), derives no
+  vendor diff, and reuses the shipped `scan`/`scan_ts` evidence plus a small lexical Swift scanner.
+  Only rooted hits become findings; an import that is absent leaves candidates ambiguous. The report
+  has file/line/column and a replacement hint, and there is no propose/prove/PR path: a deprecated
+  idiom is flagged, never patched.
+- **A branch is a surface diff, not a line diff.** `src/sdkfit/surface/` reads two commits of the
+  same repository with `git show` (no checkout, no write), extracts the public surface per language
+  (Python/TS/Go/Rust/C#), diffs OpenAPI documents with the shipped T1 `parse`+`diff`, flattens
+  `pyproject.toml`/`package.json`/`sdkfit.toml` to dotted keys, and runs the shipped locators for the
+  call sites of a removed or changed symbol. It reports; it never proposes, proves or opens a PR.
 - **Proof is a ladder, chosen by the user.** `--require
   TESTS_PASSED|CHARACTERIZED|REPLAYED|TYPES_BUILD_ONLY|UNVERIFIED`. The runner configures up to four
   stage commands (`build`, `characterize`, `replay`, `tests`), runs every baseline, applies the patch
@@ -274,5 +290,6 @@ test"` is just a user command.
   inference) and T12e (cross-file signatures and closures) shipped; T13a (deployable service),
   T13b (resilience), T14 (CI and release pipeline), T15 (Postgres store + Kubernetes manifests),
   T16 (launch readiness) and T17 (rename to SDK Fit) shipped; T10f (webhook-triggered runs) shipped.
-  Repo-wide cross-package indexes are not started. v0.1.0 was the first tagged release
+  Repo-wide cross-package indexes shipped as T20 for all five languages (Python, TypeScript/
+  JavaScript, Go, Rust crates and C# namespaces). v0.1.0 was the first tagged release
   (2026-11-13); v0.2.0 shipped 2026-11-14; v0.3.0 shipped 2026-11-15; v0.4.0 shipped 2026-11-16; v0.5.0 shipped 2026-11-16.
